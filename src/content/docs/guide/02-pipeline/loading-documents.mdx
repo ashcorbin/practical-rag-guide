@@ -1,0 +1,168 @@
+---
+title: Loading documents
+description: Turning PDFs, web pages, Markdown and messy real-world files into clean text with useful metadata, the first stage of every RAG pipeline.
+sidebar:
+  order: 1
+---
+
+import { Code, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import loader from '../../../../../examples/02-pipeline/load_documents.py?raw';
+
+Every RAG pipeline starts by turning files into plain text. It's the least glamorous step and the one that most
+often decides answer quality: if a table is scrambled or half a page is a cookie banner, no amount of clever
+retrieval later will fix it.
+
+## The goal: one shape for everything
+
+Whatever the source format, aim to end up with the same simple record for every piece of content:
+
+```python
+Document(
+    text="Orders over 80 euros ship free...",
+    metadata={"source": "docs/faq.html", "type": "html", "title": "Shipping FAQ"},
+)
+```
+
+- **`text`** is clean, readable prose: no markup, no page furniture, sensible line breaks.
+- **`metadata`** says where it came from. You'll use it to cite sources, filter results ("only the 2026 policy"),
+  re-index changed files and enforce permissions. Capture it now, because it's hard to recover later.
+
+Everything after this stage, chunking, embedding and retrieval, only has to understand this one shape.
+
+```mermaid
+flowchart LR
+  PDF[PDF] --> LP[PDF loader]
+  HTML[HTML] --> LH[HTML loader]
+  MD[Markdown] --> LM[Markdown loader]
+  TXT[Text, unknown encoding] --> LT[Text loader]
+  LP & LH & LM & LT --> C[Clean text]
+  C --> D["Document(text, metadata)"]
+```
+
+## Format by format
+
+<Tabs>
+  <TabItem label="PDF">
+    PDFs store *positioned glyphs*, not paragraphs. A PDF says "draw these characters at these coordinates" and
+    has no idea what a heading, column or table is. Text extraction rebuilds reading order from positions, and the
+    [pypdf documentation](https://pypdf.readthedocs.io/en/latest/user/extract-text.html) is frank that headers,
+    footers, tables and paragraphs can only be guessed.
+
+    What to handle:
+
+    - **One record per page**, with the page number in metadata, so answers can cite "page 12".
+    - **Running headers and footers** ("Staff Handbook 2026", "Page 3 of 40") repeat on every page and pollute
+      retrieval. Remove lines that recur at the top or bottom of most pages.
+    - **Hyphenation** across line breaks ("re-" / "turned") should be rejoined.
+    - **Scanned pages** have no text layer at all, only an image. pypdf returns little or nothing for them. They
+      need OCR (optical character recognition) software such as Tesseract. Detect and flag them rather than
+      silently indexing empty pages.
+    - **Tables and multi-column layouts** often come out in the wrong order. If your documents are table-heavy,
+      test a layout-aware parser on a sample before committing.
+  </TabItem>
+  <TabItem label="HTML">
+    A web page is mostly *not* content: navigation, headers, footers, cookie banners, scripts and newsletter
+    sign-ups. If you keep them, every chunk from the site shares the same menu text, which makes them all look
+    similar to the embedding model.
+
+    What to handle:
+
+    - **Remove page chrome**: `script`, `style`, `nav`, `header`, `footer`, `aside` and `form` elements.
+    - **Prefer the main content**: use `<main>` or `<article>` when the page has one.
+    - **Keep the `<title>`** as metadata.
+    - **Keep structure as line breaks**: extract text with a newline separator so headings and paragraphs don't
+      run together.
+  </TabItem>
+  <TabItem label="Markdown">
+    Markdown is the friendliest format: it's already text, and its structure is explicit.
+
+    What to handle:
+
+    - **Front matter**, the `---` block at the top of many docs files, holds ready-made metadata such as title,
+      author and date. Parse it and remove it from the text.
+    - **Headings** are valuable. Keep the `#` markers for now, because the chunking step can use them to split at
+      section boundaries.
+    - If a file has no title in front matter, use its first `# Heading`.
+  </TabItem>
+  <TabItem label="Plain text and legacy files">
+    Plain text looks easy until you meet a file saved by an old Windows program. Read it as UTF-8 and you get a
+    decoding error, or text full of `Ã©` and `â€œ` where `é` and `“` should be.
+
+    What to handle:
+
+    - **Try UTF-8 first** (with `utf-8-sig`, which also strips a byte-order mark), then fall back to a legacy
+      encoding such as Windows-1252.
+    - **Normalize Unicode** so ligatures (`ﬁ`), full-width characters and similar variants become their plain
+      forms. Python's `unicodedata.normalize("NFKC", text)` does this.
+  </TabItem>
+</Tabs>
+
+## Cleaning that applies to every format
+
+After format-specific extraction, run the same light clean-up on everything:
+
+| Problem | Fix |
+| --- | --- |
+| Ligatures and odd Unicode forms | Normalize with NFKC |
+| Invisible soft hyphens | Remove `­` |
+| Words split across lines (`re-` / `turned`) | Rejoin a word, a hyphen and a newline followed by a word |
+| Runs of spaces and tabs | Collapse to one space |
+| Many blank lines | Keep at most one, so paragraphs survive |
+
+:::caution[Don't over-clean]
+Each rule is a trade-off. Rejoining hyphenated line breaks also turns a genuine `well-` / `known` split into
+`wellknown`. Removing short repeated lines can delete a real sentence. Keep rules few and simple, and **look at the
+output** for a sample of real files before indexing thousands.
+:::
+
+## Try it: a small multi-format loader
+
+This script walks a folder, picks a loader by file extension, cleans the text and returns `Document` records. It
+uses [pypdf](https://pypdf.readthedocs.io/) for PDFs and
+[Beautiful Soup](https://www.crummy.com/software/BeautifulSoup/bs4/doc/) for HTML. A bundled `sample-docs` folder
+holds an HTML page full of page chrome, a Markdown file with front matter, and a text file saved in Windows-1252.
+
+<Steps>
+
+1. Install the pinned dependencies:
+
+   ```bash
+   pip install -r examples/requirements.txt
+   ```
+
+2. Run it on the bundled samples, then on a folder of your own. Add a PDF or two to see page handling.
+
+   ```bash
+   python examples/02-pipeline/load_documents.py
+   python examples/02-pipeline/load_documents.py ~/Documents/policies
+   ```
+
+</Steps>
+
+<Code code={loader} lang="python" title="examples/02-pipeline/load_documents.py" />
+
+Things to notice when you run it:
+
+- The HTML page comes out as three short lines: the heading and two facts. The header, menu, newsletter box and
+  footer are gone.
+- The legacy text file reads correctly, with the accented `é`, the en dash and the curly quotes intact.
+- The Markdown file's title, author and date move from front matter into metadata.
+- A file that fails to parse is reported and skipped, so one corrupt PDF doesn't stop a run over thousands.
+- A PDF page with no text layer is reported as probably scanned instead of being indexed as an empty page.
+
+## When to reach for more
+
+This loader is deliberately small, so you can see every decision. Larger projects often use a document-parsing
+library or service that handles more formats (Word, PowerPoint, email), OCR and table structure. Frameworks such as
+LangChain and LlamaIndex also ship collections of ready-made loaders. They're worth evaluating, but the same rules
+apply: one common record shape, rich metadata, and looking at the output before trusting it.
+
+## Key takeaways
+
+- Convert every source into one shape: clean text plus metadata (source, type, title, page and anything you'll
+  filter on).
+- PDFs have no real structure. Handle pages, running headers and footers, hyphenation and scanned pages
+  explicitly.
+- Strip HTML down to its main content. Page chrome makes unrelated chunks look alike.
+- Don't trust file encodings. Try UTF-8, fall back to a legacy encoding, and normalize Unicode.
+- Keep cleaning rules simple, and check real output before indexing at scale.
