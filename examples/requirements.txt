@@ -12,3 +12,7 @@ openai==3.66.0
 # 02-pipeline/load_documents.py
 pypdf==7.3.1
 beautifulsoup4==4.15.0
+
+# 02-pipeline/chunking.py uses numpy and sentence-transformers (pinned above).
+# Optional: the LangChain splitter shown on the chunking page.
+langchain-text-splitters==1.2.0
