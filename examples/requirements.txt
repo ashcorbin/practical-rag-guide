@@ -4,3 +4,7 @@
 # 01-foundations/embeddings_similarity.py
 sentence-transformers==6.3.0
 numpy==2.5.5
+
+# 01-foundations/first_rag_app.py
+chromadb==1.5.9
+openai==3.66.0

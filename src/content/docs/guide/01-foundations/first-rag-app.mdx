@@ -1,0 +1,114 @@
+---
+title: Your first RAG app
+description: A complete retrieve, augment and generate loop in under 100 lines of Python, using Chroma for retrieval and an OpenAI model for the answer.
+sidebar:
+  order: 5
+---
+
+import { Code, Steps } from '@astrojs/starlight/components';
+import app from '../../../../../examples/01-foundations/first_rag_app.py?raw';
+
+Time to put the previous four pages together. This chapter builds a working RAG app in one short Python file, so
+you can see every step of the loop at once before Part 2 takes each step apart.
+
+## What we're building
+
+A question-answering bot for a fictional outdoor shop. It knows five short policy passages (returns, repairs,
+shipping, membership and rental) and answers customer questions from them, citing which passage it used.
+
+```mermaid
+flowchart LR
+  H[5 handbook passages] -->|embed + store| C[(Chroma collection<br/>in memory)]
+  Q[Question] -->|embed + search| C
+  C -->|top 3 passages| P[Prompt:<br/>instructions + sources + question]
+  P --> M[OpenAI model] --> A[Answer with citations]
+```
+
+Two libraries do the heavy lifting:
+
+- [**Chroma**](https://docs.trychroma.com/) stores the passages and their embeddings. Out of the box it embeds text
+  with a small local model (`all-MiniLM-L6-v2`, the same one used in the embeddings chapter), so you don't need an
+  embedding API.
+- The [**OpenAI Python SDK**](https://developers.openai.com/api/docs/quickstart) sends the final prompt to a hosted
+  model through the Responses API.
+
+## Run it
+
+<Steps>
+
+1. Install the pinned dependencies (Python 3.12 or newer):
+
+   ```bash
+   python -m venv .venv && source .venv/bin/activate
+   pip install -r examples/requirements.txt
+   ```
+
+2. Set your API key. The script reads it from the environment and never stores it.
+
+   ```bash
+   export OPENAI_API_KEY=sk-...
+   ```
+
+3. Ask a question. The first run downloads Chroma's embedding model once and caches it.
+
+   ```bash
+   python examples/01-foundations/first_rag_app.py "How long do I have to return a tent?"
+   ```
+
+</Steps>
+
+The script prints which passages it retrieved (with their distance from the question, where smaller is closer),
+then the model's answer.
+
+:::note[Choosing the model]
+The default is `gpt-6-luna`, the lowest-cost general model on
+[OpenAI's models page](https://developers.openai.com/api/docs/models) at the time of writing. Grounded answers over a
+few short passages don't need a large model. To try another one, set `OPENAI_MODEL`, for example
+`export OPENAI_MODEL=gpt-6.2-sol`.
+:::
+
+## The code
+
+<Code code={app} lang="python" title="examples/01-foundations/first_rag_app.py" />
+
+## Walking through it
+
+The numbered comments in the code match these steps.
+
+1. **Documents.** `HANDBOOK` is a list of `(id, title, text)` tuples. Each passage is already short, so there's no
+   chunking step yet. Real documents need loading and splitting, which are the first two chapters of Part 2.
+
+2. **Index.** `build_index` creates an in-memory collection and adds the passages. Chroma embeds each one as it's
+   added. Setting `"space": "cosine"` makes the collection rank by cosine distance (1 minus cosine similarity), the
+   measure from the embeddings chapter. The title is stored as *metadata* so it can be shown with the answer.
+
+3. **Retrieve.** `retrieve` embeds the question with the same model and asks for the `TOP_K` nearest passages.
+   Chroma returns lists of lists (one list per query), which is why the code reads index `[0]`.
+
+4. **Augment.** `build_prompt` numbers the passages `[1]`, `[2]`, `[3]` and places the question after them.
+
+5. **Generate.** `answer` sends that prompt with fixed `instructions`: use only the sources, cite them, and say
+   "I don't know" when the sources are silent. These are the three parts of a grounded prompt from
+   [How LLMs use context](/practical-rag-guide/guide/01-foundations/how-llms-use-context/).
+
+## Things to try
+
+- **A question the handbook can't answer**, such as "Do you sell kayaks?" A well-grounded app should say it
+  doesn't know rather than invent a product range.
+- **A question that needs two passages**, such as "I'm a Trail Club member. Do I pay for shipping on a 60 euro
+  order?" Check whether both sources are retrieved and cited.
+- **Change `TOP_K` to 1.** Answers get cheaper but more fragile, because a single near-miss leaves the model with
+  nothing useful.
+- **Remove the "say you don't know" sentence** from `INSTRUCTIONS` and ask the kayak question again. Compare.
+
+:::caution[What this app leaves out]
+It's deliberately minimal. The index lives in memory and is rebuilt on every run, there's no chunking, retrieval
+has no quality checks, and the citations aren't verified. Each of these gets its own chapter later in the guide.
+:::
+
+## Key takeaways
+
+- A working RAG app needs only three moving parts: a vector store, an embedding model and an LLM.
+- Indexing happens once; every question then runs retrieve → build prompt → generate.
+- Numbered sources plus strict instructions are what make the answer citable and let it say "I don't know".
+- Everything that makes RAG hard in practice is about doing these same steps well on real, messy documents.
