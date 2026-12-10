@@ -7,10 +7,10 @@ If an item turns out too big, split it: tick the part you shipped and add the re
 Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples/<part>/`.
 
 ## Phase 0: Setup for content
-- [x] Mermaid diagram support, sidebar groups for the four parts, and an `examples/` folder with README and `requirements.txt`
+- [x] Mermaid diagram support, sidebar groups for the four parts, and an `examples/` folder with README and `requirements.txt` (#1)
 
 ## Part 1: Foundations (`guide/01-foundations`)
-- [ ] What RAG is, the problem it solves, and when not to use it
+- [x] What RAG is, the problem it solves, and when not to use it
 - [ ] How LLMs use context: context windows, hallucination, and why grounding helps
 - [ ] Embeddings explained, with a small runnable similarity demo
 - [ ] Vector databases: how they work and how the main options compare (table)

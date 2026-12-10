@@ -1,0 +1,138 @@
+---
+title: What RAG is and when to use it
+description: The problem Retrieval Augmented Generation solves, how the basic loop works, and the cases where you should reach for something else.
+sidebar:
+  order: 1
+---
+
+import { Steps, CardGrid, Card } from '@astrojs/starlight/components';
+
+Retrieval Augmented Generation (RAG) is a way to make a language model answer from a body of text you choose,
+rather than only from what it picked up during training. This page explains the problem it solves, walks through
+the basic loop, and covers the cases where it is the wrong tool.
+
+## The problem
+
+A large language model (LLM) is trained once, on a fixed snapshot of text. After that, its knowledge is frozen
+into its weights, the numbers that make up the model. That creates three gaps you hit quickly in real work:
+
+- **It doesn't know your stuff.** Your internal wiki, contracts, support tickets and product specs were never in
+  the training data.
+- **It goes stale.** Anything that changed after the training cutoff is missing or wrong.
+- **It can't show its work.** When a model answers from memory, there is no document you can point to and check.
+  If it doesn't know, it may still produce a fluent, confident answer that is simply made up. This is called
+  *hallucination*, and the next page looks at it in detail.
+
+You could try to fix the first two by training the model further on your documents. That is slow, costs money
+every time the documents change, and still doesn't give you sources. RAG takes a different route: leave the model
+as it is and hand it the relevant text at the moment it answers.
+
+## The basic loop
+
+The name describes the three steps. Before any of them run, you prepare your documents once (and again whenever
+they change) so they can be searched quickly.
+
+<Steps>
+
+1. **Retrieve.** Take the user's question and search your documents for the passages most likely to contain the
+   answer. Usually this means comparing *embeddings*, lists of numbers that capture the meaning of a piece of text.
+   Part 1 covers them in their own chapter.
+
+2. **Augment.** Build a prompt that contains the question *and* the passages you found, along with instructions such
+   as "answer only from the sources below and say so if they don't contain the answer".
+
+3. **Generate.** Send that prompt to the LLM. Its answer is now based on text you supplied, which you can show
+   next to the answer as citations.
+
+</Steps>
+
+```mermaid
+flowchart LR
+  subgraph Prepare["Prepare (once per document change)"]
+    D[Documents] --> S[Split into chunks] --> E[Embed chunks] --> I[(Index)]
+  end
+  subgraph Answer["Answer (every question)"]
+    Q[Question] --> R[Retrieve top passages]
+    I --> R
+    R --> P[Prompt = instructions + passages + question]
+    P --> L[LLM] --> A[Answer with sources]
+  end
+```
+
+The model's job changes in a useful way. Instead of "recall this fact", it becomes "read these few paragraphs and
+answer from them", which models are much better at.
+
+## A small example
+
+Say an employee asks an internal assistant: *"How many days of parental leave do we get?"*
+
+Without retrieval, the model might reply with a typical figure from public sources, possibly wrong for this company
+and with nothing to back it up.
+
+With retrieval, the system first finds the matching section of the HR handbook, then sends something like this:
+
+```text title="Prompt sent to the model"
+Answer the question using only the sources below. If they don't contain
+the answer, say you don't know. Cite the source number.
+
+[1] HR Handbook, section 4.2 (updated March 2026):
+Employees are entitled to 20 weeks of paid parental leave...
+
+Question: How many days of parental leave do we get?
+```
+
+The answer now comes from the company's own policy, and the user can click through to section 4.2 to check it.
+
+## What RAG gives you
+
+<CardGrid>
+  <Card title="Fresh, private knowledge" icon="document">
+    Update the documents and the answers change. No retraining.
+  </Card>
+  <Card title="Traceable answers" icon="magnifier">
+    Every answer can link back to the passages it used.
+  </Card>
+  <Card title="Fewer made-up answers" icon="approve-check">
+    The model is told to stay inside the sources and admit when they're silent.
+  </Card>
+  <Card title="Access control" icon="setting">
+    Retrieve only what the current user is allowed to see.
+  </Card>
+</CardGrid>
+
+:::caution
+RAG reduces made-up answers. It does not remove them. A model can still misread a passage, mix two sources, or
+ignore the instructions. Part 4 shows how to measure this.
+:::
+
+## When not to use RAG
+
+RAG adds moving parts: a document pipeline, an index, a search step and more to evaluate. Before building it, check
+whether something simpler fits.
+
+| Situation | Better option | Why |
+| --- | --- | --- |
+| The whole source fits comfortably in the model's context window and rarely changes | Put it all in the prompt (long context) | No search step that can miss the right passage. Simpler to build and debug. |
+| You need a consistent tone, format or skill, not new facts | Prompting or fine-tuning | Retrieval adds knowledge; it doesn't teach behavior. |
+| Users want a list of matching documents, not a written answer | Plain search | Generating text adds cost, latency and risk for no benefit. |
+| Answers need exact figures from structured data (sales by month, stock levels) | Query the database directly, for example text-to-SQL or an API tool | Tables are better queried than searched as prose. |
+| The task is general reasoning or writing with no source material | A plain LLM call | There's nothing to retrieve. |
+| Wrong answers are unacceptable and can't be reviewed | Don't automate the answer | RAG lowers the error rate. It doesn't reach zero. |
+
+These aren't either/or choices. Many production systems combine them: a fine-tuned model for tone, RAG for facts,
+and a database tool for numbers.
+
+:::tip[A quick test]
+If you can paste all the relevant material into a chat and get good answers, try that first. Reach for RAG when the
+material is too big to paste, changes often, or needs per-user permissions.
+:::
+
+## Key takeaways
+
+- RAG gives a model the relevant passages from your documents at question time, instead of relying on what it
+  memorized during training.
+- The loop is **retrieve → augment → generate**, plus a one-off step that prepares and indexes the documents.
+- It helps with private and changing knowledge, and with showing sources. It lowers the hallucination rate but
+  doesn't remove it.
+- Skip it when everything fits in the prompt, when you need behavior rather than facts, or when the data is
+  structured and should be queried directly.
