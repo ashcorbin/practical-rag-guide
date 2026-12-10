@@ -1,0 +1,164 @@
+---
+title: Vector databases
+description: How vector search stays fast at scale, what a vector database adds on top of an index, and how the main options compare.
+sidebar:
+  order: 4
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+Once your documents are embeddings, you need somewhere to keep them and a fast way to find the ones nearest a
+question. That's the job of a vector database. This page explains how they stay fast, what they offer beyond raw
+search, and how the common options differ.
+
+## The problem: nearest neighbours at scale
+
+Finding the vectors closest to a query is called *nearest-neighbour search*. The obvious way is to compare the
+query with every stored vector and keep the best few. This is called *exact* or *brute-force* search (often labelled
+"flat"), and it's perfectly fine for a few thousand vectors.
+
+It stops being fine as the collection grows. Every query touches every vector, so the cost grows in step with the
+data. With millions of chunks, each a vector of hundreds of numbers, that's a lot of arithmetic per question.
+
+Vector databases solve this with *approximate nearest-neighbour* (ANN) search. Instead of checking everything, an
+ANN index organizes the vectors ahead of time so a query only has to look at a small, promising part of the
+collection. The trade-off is that it might occasionally miss a true neighbour. How often it finds the true
+neighbours is called *recall*, and most indexes let you trade a bit of speed for higher recall.
+
+## How ANN indexes work
+
+Two families cover most of what you'll meet in practice.
+
+<Tabs>
+  <TabItem label="Graph indexes (HNSW)">
+    **HNSW** (Hierarchical Navigable Small World, [paper](https://arxiv.org/abs/1603.09320)) links each vector to
+    a handful of nearby vectors, forming a graph. It builds several layers: the top layer has few points and long
+    links for big jumps, and lower layers get denser for fine-grained steps.
+
+    A search starts at the top, greedily hops toward the query, then drops a layer and repeats, a bit like
+    zooming in on a map.
+
+    ```mermaid
+    flowchart TB
+      subgraph L2["Top layer: few points, long jumps"]
+        direction LR
+        A2((A)) --- F2((F))
+      end
+      subgraph L1["Middle layer: more points"]
+        direction LR
+        A1((A)) --- C1((C)) --- F1((F)) --- H1((H))
+      end
+      subgraph L0["Bottom layer: every point, short hops"]
+        direction LR
+        A0((A)) --- B0((B)) --- C0((C)) --- D0((D)) --- E0((E)) --- F0((F)) --- G0((G)) --- H0((H))
+      end
+      L2 -- "drop down at F" --> L1
+      L1 -- "drop down at H" --> L0
+    ```
+
+    HNSW gives high recall and fast queries, and it's the default in many databases. It uses a fair amount of
+    memory and takes time to build.
+  </TabItem>
+  <TabItem label="Cluster indexes (IVF)">
+    **IVF** (inverted file) indexes first group the vectors into clusters, each with a centre point (a
+    *centroid*). At query time, the index compares the query with the centroids only, picks the few closest
+    clusters, and searches just the vectors inside them.
+
+    ```mermaid
+    flowchart LR
+      Q[Query] --> C{Compare with centroids}
+      C -->|closest| K1[Cluster 3: search these vectors]
+      C -->|2nd closest| K2[Cluster 7: search these vectors]
+      C -.skip.-> K3[All other clusters]
+    ```
+
+    The number of clusters searched per query is the main dial: more clusters means better recall and slower
+    queries. IVF builds faster and uses less memory than HNSW, but its clusters need training on a sample of your
+    data first.
+  </TabItem>
+</Tabs>
+
+Both are often combined with *quantization*, which stores a compressed version of each vector (for example, fewer
+bits per number) to save memory. It costs some accuracy, which is usually won back by re-checking the top results
+against the full vectors.
+
+:::tip
+You rarely need to tune any of this at the start. Use the database's default index, measure retrieval quality
+(Part 4), and only adjust index settings if you have a measured speed or recall problem.
+:::
+
+## More than an index
+
+An ANN index on its own just maps vectors to IDs. A vector *database* wraps that index with the things an
+application needs:
+
+- **Storage of the original text and metadata** alongside each vector: source file, page, date, author, access
+  group.
+- **Metadata filtering**, for example "only chunks from the 2026 handbook" or "only documents this user can see".
+  This is harder than it sounds, because filtering before or after the ANN search each has trade-offs, and
+  databases handle it differently.
+- **Keyword and hybrid search**, combining classic word matching with vector similarity. Part 3 explains why this
+  often beats either alone.
+- **Create, update and delete** without rebuilding everything.
+- **Persistence, backups, replication and scaling** across machines.
+- **Multi-tenancy and access control**, so one deployment can serve many customers or teams safely.
+
+## The main options
+
+The landscape changes quickly, so treat this as a starting map and check each project's docs for current details.
+Every entry below stores vectors and runs similarity search; all except FAISS also store metadata alongside them.
+
+### At a glance
+
+| Option | What it is | License | Where it runs |
+| --- | --- | --- | --- |
+| [FAISS](https://github.com/facebookresearch/faiss) | C++ library with Python wrappers, from Meta | MIT | Inside your program, on CPU or GPU |
+| [Chroma](https://github.com/chroma-core/chroma) | Open-source vector database aimed at simplicity | Apache 2.0 | In-process, as a server, or Chroma Cloud |
+| [pgvector](https://github.com/pgvector/pgvector) | PostgreSQL extension adding a vector type and HNSW / IVFFlat indexes | PostgreSQL License | Any PostgreSQL, including many managed services |
+| [Qdrant](https://github.com/qdrant/qdrant) | Open-source vector database written in Rust | Apache 2.0 | Server (e.g. Docker), Qdrant Cloud, or in-process with Qdrant Edge |
+| [Weaviate](https://github.com/weaviate/weaviate) | Open-source vector database written in Go | BSD-3-Clause core; some enterprise features need a license key | Server (e.g. Docker, Kubernetes) or Weaviate Cloud |
+| [Milvus](https://github.com/milvus-io/milvus) | Open-source vector database built for large scale, with many index types including GPU ones | Apache 2.0 | Milvus Lite (local file), a server or cluster, or Zilliz Cloud |
+| [Pinecone](https://docs.pinecone.io/guides/get-started/overview) | Fully managed vector database service | Proprietary | Pinecone's cloud; [Pinecone Local](https://docs.pinecone.io/guides/operations/local-testing) for development |
+
+### Search features
+
+| Option | Metadata filtering | Keyword and hybrid search |
+| --- | --- | --- |
+| FAISS | Not built in: no metadata store, so you keep metadata yourself | No |
+| Chroma | Yes, on metadata and on document text | Full-text and hybrid in Chroma Cloud |
+| pgvector | Yes, with ordinary SQL `WHERE` clauses | Yes, by combining it with Postgres full-text search |
+| Qdrant | Yes, rich filters on JSON payloads | Yes, sparse vectors with built-in result fusion |
+| Weaviate | Yes | Yes, BM25 plus vectors in one query |
+| Milvus | Yes, on scalar and JSON fields | Yes, built-in BM25 full-text plus vectors |
+| Pinecone | Yes | Yes: full-text, sparse vectors and hybrid |
+
+## How to choose
+
+Start from what you already run and how big you expect to get, not from benchmarks on someone else's data.
+
+- **Learning, notebooks and prototypes:** something that runs in-process with no setup. Chroma, Milvus Lite or a
+  plain FAISS index will all do. Everything in Part 1 of this guide works at this scale.
+- **You already use PostgreSQL:** try pgvector first. You keep one database, one backup story, and you can join
+  vector results with your existing tables and permissions.
+- **A dedicated, self-hosted service:** Qdrant, Weaviate and Milvus are all mature open-source choices. Compare
+  them on the features you need, such as filtering style, hybrid search and multi-tenancy, and on how you'd
+  operate them.
+- **You don't want to run infrastructure:** a managed service such as Pinecone, or the cloud versions of the
+  open-source databases.
+- **You're building your own search system or working offline in batch:** FAISS gives you the index and nothing
+  else, which is sometimes exactly right.
+
+:::caution[Avoid lock-in to the index]
+Keep your original chunks and metadata somewhere you control, such as files or a regular database, not only inside
+the vector store. Then switching databases or embedding models is a re-index job, not a data-recovery project.
+:::
+
+## Key takeaways
+
+- Exact nearest-neighbour search compares the query with every vector. It's fine when small, but slows down as the
+  data grows.
+- ANN indexes such as HNSW (graphs) and IVF (clusters) search a small part of the data and trade a little recall
+  for a lot of speed.
+- A vector database adds storage, metadata filtering, hybrid search, updates and operations on top of the index.
+- Pick based on what you already run and your scale: in-process for learning, pgvector if you're on Postgres, a
+  dedicated or managed database when you outgrow those.
