@@ -1,0 +1,121 @@
+---
+title: Part 1 summary
+description: A one-page recap of the foundations of RAG, with a diagram of the full flow from documents to a cited answer.
+sidebar:
+  order: 6
+---
+
+import { LinkCard, CardGrid } from '@astrojs/starlight/components';
+
+This page pulls Part 1 together: one diagram of the whole RAG flow, the main idea from each chapter, and a map of
+where Part 2 picks up. Come back to it whenever you need the big picture.
+
+## The full flow
+
+A RAG system has two paths. The **indexing path** runs ahead of time, whenever documents change. The **query
+path** runs on every question. They meet at the vector store, and they must use the same embedding model.
+
+```mermaid
+flowchart TB
+  subgraph Indexing["Indexing path (when documents change)"]
+    direction LR
+    D[Source documents<br/>PDF, HTML, wiki, tickets] --> L[Load and clean]
+    L --> S[Split into chunks]
+    S --> E1[Embed each chunk<br/>with model M]
+    E1 --> V[(Vector store<br/>vectors + text + metadata)]
+  end
+
+  subgraph Query["Query path (every question)"]
+    direction LR
+    Q[User question] --> E2[Embed the question<br/>with the same model M]
+    E2 --> R[Find nearest chunks<br/>top-k, filters]
+    R --> P[Build prompt<br/>instructions + numbered sources + question]
+    P --> G[LLM generates answer]
+    G --> A[Answer with citations]
+  end
+
+  V -. searched by .-> R
+```
+
+Every box is a decision you'll make, and each one can quietly lower answer quality. Part 2 goes through them one at
+a time.
+
+## What each chapter showed
+
+**[What RAG is and when to use it](/practical-rag-guide/guide/01-foundations/what-is-rag/).** RAG hands the model
+the relevant passages at question time instead of relying on memory. It fits private, changing knowledge that needs
+sources. Skip it if everything fits in the prompt, if you need behaviour rather than facts, or if the data belongs
+in a database query.
+
+**[How LLMs use context](/practical-rag-guide/guide/01-foundations/how-llms-use-context/).** Models know two
+things: what's in their weights and what's in the request. Context windows are a token budget shared by the prompt
+and the answer. Grounding with numbered sources, a scope rule and an "I don't know" escape hatch turns recall into
+reading.
+
+**[Embeddings explained](/practical-rag-guide/guide/01-foundations/embeddings/).** An embedding is a fixed-length
+vector that captures meaning, so similar texts land close together. Cosine similarity compares direction. Embed
+questions and documents with the same model, and judge scores by their ranking.
+
+**[Vector databases](/practical-rag-guide/guide/01-foundations/vector-databases/).** Approximate indexes (HNSW
+graphs, IVF clusters) make nearest-neighbour search fast by trading a little recall for speed. A database adds
+storage, filtering, hybrid search and operations. Choose from what you already run.
+
+**[Your first RAG app](/practical-rag-guide/guide/01-foundations/first-rag-app/).** The whole loop fits in under 100
+lines: index passages in Chroma, retrieve the top three, build a grounded prompt, and generate an answer that
+cites its sources.
+
+## Terms introduced in Part 1
+
+| Term | Meaning |
+| --- | --- |
+| RAG | Retrieval Augmented Generation: retrieve relevant text, add it to the prompt, generate the answer |
+| Hallucination | A fluent, confident answer with no basis in fact or in the sources |
+| Grounding | Giving the model source text and asking it to answer only from that text |
+| Token | The unit of text a model reads and writes. Limits and prices are counted in tokens |
+| Context window | The maximum number of tokens in one request, prompt and answer together |
+| Embedding | A fixed-length vector representing the meaning of a piece of text |
+| Cosine similarity | A score from −1 to 1 comparing the direction of two vectors |
+| ANN search | Approximate nearest-neighbour search: fast search that may occasionally miss a true neighbour |
+| Recall | How many of the true nearest neighbours (or relevant documents) a search actually finds |
+| Metadata | Extra fields stored with each chunk, such as source, date or access group, used for filtering and citing |
+
+## Check yourself
+
+Try to answer these before moving on. Each one links back to the page that covers it.
+
+1. A team wants a chatbot over a 20-page policy that changes once a year. Is RAG the simplest option?
+   ([When not to use RAG](/practical-rag-guide/guide/01-foundations/what-is-rag/#when-not-to-use-rag))
+2. Why doesn't a one-million-token context window make retrieval unnecessary?
+   ([The context window](/practical-rag-guide/guide/01-foundations/how-llms-use-context/#the-context-window))
+3. You switch to a better embedding model. What must you do to the existing index?
+   ([Things to keep in mind](/practical-rag-guide/guide/01-foundations/embeddings/#things-to-keep-in-mind))
+4. What does an HNSW index give up in exchange for speed?
+   ([The problem: nearest neighbours at scale](/practical-rag-guide/guide/01-foundations/vector-databases/#the-problem-nearest-neighbours-at-scale))
+5. Which line of the first app's instructions stops the model inventing an answer?
+   ([Walking through it](/practical-rag-guide/guide/01-foundations/first-rag-app/#walking-through-it))
+
+## Where Part 2 goes next
+
+The first app cheated in a few places: tidy, hand-written passages, no chunking, and no proof that the citations are
+right. Part 2 replaces each shortcut with the real thing.
+
+<CardGrid>
+  <LinkCard
+    title="Loading documents"
+    description="Getting clean text and metadata out of PDFs, HTML, Markdown and messy files."
+    href="/practical-rag-guide/guide/02-pipeline/loading-documents/"
+  />
+  <LinkCard
+    title="Chunking strategies"
+    description="Splitting documents into pieces that retrieve well: fixed, recursive and semantic."
+    href="/practical-rag-guide/guide/02-pipeline/chunking/"
+  />
+</CardGrid>
+
+## Key takeaways
+
+- RAG has an indexing path (load, chunk, embed, store) and a query path (embed, retrieve, prompt, generate) that
+  meet at the vector store.
+- Both paths must use the same embedding model.
+- Grounded prompts with numbered sources make answers citable and give the model a way to say "I don't know".
+- Answer quality depends on every step. Part 2 shows how to do each one properly.

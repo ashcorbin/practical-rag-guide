@@ -14,8 +14,8 @@ Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples
 - [x] How LLMs use context: context windows, hallucination, and why grounding helps (#4)
 - [x] Embeddings explained, with a small runnable similarity demo (#5)
 - [x] Vector databases: how they work and how the main options compare (table) (#6)
-- [x] Your first RAG app end to end in under 100 lines (with example)
-- [ ] Part 1 summary page and diagram of the full RAG flow
+- [x] Your first RAG app end to end in under 100 lines (with example) (#7)
+- [x] Part 1 summary page and diagram of the full RAG flow
 
 ## Part 2: Building the pipeline (`guide/02-pipeline`)
 - [ ] Loading documents: PDF, HTML, Markdown, and messy real-world files (with example)
