@@ -1,0 +1,91 @@
+# Roadmap
+
+One unchecked item = one pull request. Daily runs take the first unchecked items in order
+and tick the box in the same PR. The next PR adds the previous PR number, e.g. `- [x] ... (#12)`.
+If an item turns out too big, split it: tick the part you shipped and add the rest as a new item right below.
+
+Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples/<part>/`.
+
+## Phase 0: Setup for content
+- [ ] Mermaid diagram support, sidebar groups for the four parts, and an `examples/` folder with README and `requirements.txt`
+
+## Part 1: Foundations (`guide/01-foundations`)
+- [ ] What RAG is, the problem it solves, and when not to use it
+- [ ] How LLMs use context: context windows, hallucination, and why grounding helps
+- [ ] Embeddings explained, with a small runnable similarity demo
+- [ ] Vector databases: how they work and how the main options compare (table)
+- [ ] Your first RAG app end to end in under 100 lines (with example)
+- [ ] Part 1 summary page and diagram of the full RAG flow
+
+## Part 2: Building the pipeline (`guide/02-pipeline`)
+- [ ] Loading documents: PDF, HTML, Markdown, and messy real-world files (with example)
+- [ ] Chunking strategies: fixed, recursive, semantic, and how to choose (with example)
+- [ ] Choosing an embedding model: quality, size, cost, multilingual
+- [ ] Indexing into a vector store, with metadata (with example)
+- [ ] Retrieval basics: top-k, similarity thresholds, MMR (with example)
+- [ ] Prompting with retrieved context: templates that keep answers grounded
+- [ ] Answers with citations back to the source chunks (with example)
+- [ ] Conversational RAG: follow-up questions and chat history (with example)
+- [ ] Part 2 summary page and pipeline diagram
+
+## Part 3: Advanced retrieval (`guide/03-advanced`)
+- [ ] Query rewriting, expansion and HyDE (with example)
+- [ ] Hybrid search: keyword (BM25) plus vector (with example)
+- [ ] Reranking with cross-encoders (with example)
+- [ ] Metadata filtering and self-querying retrieval (with example)
+- [ ] Small-to-big retrieval: sentence window and parent documents (with example)
+- [ ] Summary and hierarchical indexes for long documents
+- [ ] Query routing across multiple indexes (with example)
+- [ ] Lost in the middle: ordering and trimming context
+- [ ] Multi-step and agentic retrieval
+- [ ] Part 3 summary page and a "which technique when" decision chart
+
+## Part 4: Evaluation and operations (`guide/04-operations`)
+- [ ] Evaluating retrieval: recall@k, MRR, hit rate (with example)
+- [ ] Evaluating answers: faithfulness, relevance, LLM-as-judge (with example)
+- [ ] Building a test set from your own documents (with example)
+- [ ] Observability and tracing for RAG apps
+- [ ] Cost and latency: caching, batching, model choice
+- [ ] Security: prompt injection through documents, access control, PII
+- [ ] Production checklist
+- [ ] Part 4 summary page
+
+## Reference
+- [ ] Glossary, with links from first use in each chapter
+- [ ] One-page cheat sheet
+- [ ] Further reading page with links to official docs and papers
+
+## Reading experience
+- [ ] "What you'll learn" and "Key takeaways" blocks across Part 1
+- [ ] Same for Part 2
+- [ ] Same for Part 3
+- [ ] Same for Part 4
+- [ ] Tabs showing LangChain and LlamaIndex versions side by side where both help
+- [ ] Click-to-zoom for diagrams and images
+- [ ] Reading time on each guide page
+- [ ] Prev/next and "Part N of 4" progress indicator on guide pages
+- [ ] Descriptive alt text and figure captions everywhere
+- [ ] Mobile pass: wide tables and code scroll instead of overflow
+- [ ] Print stylesheet so a chapter prints cleanly
+- [ ] Accessibility pass: heading order, contrast, link text
+
+## Look and feel
+- [ ] Landing page: feature cards, the four parts as cards, a hero diagram
+- [ ] Custom theme: accent color, typography (Inter + JetBrains Mono), tuned dark mode
+- [ ] Logo and favicon
+- [ ] Code block styling: titles, line highlights, terminal frames
+- [ ] Custom 404 page
+- [ ] Social preview (Open Graph) images per page
+
+## Project quality
+- [ ] README: live link, screenshots, what's inside, how to run the examples
+- [ ] Link checking in CI
+- [ ] Prettier config and format check in CI
+- [ ] Python lint (ruff) for `examples/` in CI
+- [ ] Dependabot for npm, pip and GitHub Actions
+- [ ] CONTRIBUTING.md and issue templates
+- [ ] `llms.txt` for the site
+- [ ] Search tuning: page weights and excluded pages
+- [ ] Changelog page
+- [ ] Performance pass: image sizes and formats, Lighthouse fixes
+- [ ] Final consistency pass: terminology, code style, cross-links

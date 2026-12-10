@@ -1,0 +1,19 @@
+---
+title: About this guide
+description: What this guide covers and how to use it.
+---
+
+Retrieval Augmented Generation (RAG) lets a language model answer from your own documents
+instead of only from what it memorized in training. This guide walks through building that
+kind of system step by step: loading and chunking documents, embedding and indexing them,
+retrieving the right context, and checking that the answers hold up.
+
+Every chapter pairs a short explanation with code you can run, and each part ends with
+a summary you can come back to later.
+
+## How it's organized
+
+- **Foundations:** what RAG is, how embeddings and vector databases work, and a first working app.
+- **Building the pipeline:** each stage from raw documents to a cited answer.
+- **Advanced retrieval:** techniques for when simple similarity search isn't enough.
+- **Evaluation and operations:** measuring quality, tracing, cost, and running it in production.
