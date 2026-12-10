@@ -11,8 +11,8 @@ Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples
 
 ## Part 1: Foundations (`guide/01-foundations`)
 - [x] What RAG is, the problem it solves, and when not to use it (#3)
-- [x] How LLMs use context: context windows, hallucination, and why grounding helps
-- [ ] Embeddings explained, with a small runnable similarity demo
+- [x] How LLMs use context: context windows, hallucination, and why grounding helps (#4)
+- [x] Embeddings explained, with a small runnable similarity demo
 - [ ] Vector databases: how they work and how the main options compare (table)
 - [ ] Your first RAG app end to end in under 100 lines (with example)
 - [ ] Part 1 summary page and diagram of the full RAG flow

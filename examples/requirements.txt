@@ -1,1 +1,6 @@
 # Pinned dependencies for the examples. Each content PR adds what its example needs.
+# Requires Python 3.12 or newer (numpy 2.5).
+
+# 01-foundations/embeddings_similarity.py
+sentence-transformers==6.3.0
+numpy==2.5.5

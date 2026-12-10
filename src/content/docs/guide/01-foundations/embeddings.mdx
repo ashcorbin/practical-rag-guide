@@ -1,0 +1,139 @@
+---
+title: Embeddings explained
+description: What an embedding is, how similarity between two pieces of text is measured, and a small runnable demo that ranks sentences against a question.
+sidebar:
+  order: 3
+---
+
+import { Code, Steps } from '@astrojs/starlight/components';
+import demo from '../../../../../examples/01-foundations/embeddings_similarity.py?raw';
+
+An embedding turns a piece of text into a list of numbers, chosen so that texts with similar meanings get similar
+numbers. It's what lets a RAG system find the passage about "working from home" when the user asked about "remote
+work", even though the two share no words.
+
+## From words to points in space
+
+An *embedding* is a vector: a fixed-length list of numbers, such as 384 or 1,024 of them. An *embedding model* is
+a neural network trained to produce these vectors. Every text you give it, whether a word, a sentence or a
+paragraph, comes out as a vector of the same length.
+
+You can think of each vector as the coordinates of a point. Real embeddings have hundreds of dimensions, which
+nobody can picture, but the idea works the same in two:
+
+```mermaid
+quadrantChart
+  title Toy 2D picture of sentence embeddings
+  x-axis "About food" --> "About work"
+  y-axis "Casual" --> "Formal"
+  "Lunch is at noon": [0.15, 0.3]
+  "The cafeteria opens at 12": [0.2, 0.45]
+  "Work from home 3 days a week": [0.72, 0.58]
+  "Remote work needs approval": [0.7, 0.72]
+  "Can I work remotely?": [0.75, 0.42]
+```
+
+The two sentences about remote work sit close together, the two about lunch sit close together, and the question
+lands near the remote-work pair. Retrieval is just this: embed the question, then find the nearest stored points.
+
+:::note
+The axes above are made up to make the picture readable. Real embedding dimensions don't have neat labels like
+"about food". Meaning is spread across all of them at once.
+:::
+
+## Why this works
+
+During training, an embedding model sees huge numbers of text pairs that should match, such as a question and its
+answer, or a title and its article, plus pairs that shouldn't. It's adjusted until matching pairs land close
+together and non-matching pairs land far apart. The result is a model that places text by meaning rather than by
+exact wording, so synonyms, paraphrases and even some translations end up as neighbours.
+
+This is the key difference from keyword search. Keyword search matches the words themselves; embedding search
+matches what the text is about. (Each has blind spots. Part 3 shows how to combine them.)
+
+## Measuring similarity
+
+To decide which stored vectors are "closest" to the question, you need a similarity score. Three are common:
+
+| Measure | What it compares | Notes |
+| --- | --- | --- |
+| **Cosine similarity** | The angle between two vectors, ignoring their length | Ranges from −1 to 1; higher is more similar. The most common default for text. |
+| **Dot product** | Angle *and* length together | Faster to compute. Gives the same ranking as cosine when vectors are normalized. |
+| **Euclidean distance** | Straight-line distance between the two points | Lower is more similar. Also matches the cosine ranking for normalized vectors. |
+
+*Normalized* means every vector has been scaled to length 1. Many embedding models produce normalized vectors, or
+can be asked to, and then the three measures agree on which documents rank highest. Check your model's
+documentation for which measure it was trained with and use that one.
+
+Cosine similarity is short enough to write by hand:
+
+```python
+def cosine_similarity(a, b):
+    return dot(a, b) / (length(a) * length(b))
+```
+
+Dividing by the lengths removes the effect of size, leaving only direction. Two vectors pointing the same way
+score 1, perpendicular vectors score 0.
+
+## Try it: rank sentences against a question
+
+This demo embeds five short sentences and a question with
+[`all-MiniLM-L6-v2`](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), a small open-source model that
+runs comfortably on a laptop CPU, using the
+[Sentence Transformers](https://www.sbert.net/docs/quickstart.html) library. It computes cosine similarity with
+NumPy, checks the result against the library's built-in `similarity` method, and prints the sentences from most to
+least similar.
+
+<Steps>
+
+1. Install the pinned dependencies (Python 3.12 or newer):
+
+   ```bash
+   python -m venv .venv && source .venv/bin/activate
+   pip install -r examples/requirements.txt
+   ```
+
+2. Run the script. The first run downloads the model (about 90 MB) from the Hugging Face Hub.
+
+   ```bash
+   python examples/01-foundations/embeddings_similarity.py
+   ```
+
+</Steps>
+
+<Code code={demo} lang="python" title="examples/01-foundations/embeddings_similarity.py" />
+
+What to look for in the output:
+
+- The vector length printed at the start is the model's embedding dimension. For this model it is 384.
+- The two sentences about working from home and remote work should rank at the top, even though only one of them
+  uses the word "remote".
+- Sentences on unrelated topics (lunch hours, Python lists) should score clearly lower.
+- Scores aren't percentages or probabilities. What matters is the *order* and the gap between relevant and
+  irrelevant results. Absolute values vary a lot from one model to the next.
+
+:::tip[Experiment]
+Add a sentence that uses the same words with a different meaning, such as "The remote control is on the shelf",
+and see where it ranks. Then try swapping `MODEL_NAME` for a larger model. The Sentence Transformers quickstart
+currently uses `Qwen/Qwen3-Embedding-0.6B` as its example.
+:::
+
+## Things to keep in mind
+
+- **Use the same model for documents and questions.** Vectors from different models live in different spaces and
+  can't be compared.
+- **Changing models means re-embedding everything.** Plan for that when you pick one. The pipeline part of this
+  guide has a full chapter on choosing a model.
+- **Models have a maximum input length.** Text beyond it is cut off silently, which is one reason documents are
+  split into chunks before embedding.
+- **Some models expect different prompts for queries and documents.** `encode_query` and `encode_document` in
+  Sentence Transformers apply them for you when the model defines them.
+
+## Key takeaways
+
+- An embedding is a fixed-length vector that represents the meaning of a text. Similar meanings produce nearby
+  vectors.
+- Retrieval means embedding the question and finding the stored vectors closest to it.
+- Cosine similarity compares direction only. With normalized vectors it ranks results the same way as dot product
+  and Euclidean distance.
+- Embed documents and questions with the same model, and judge scores by their ranking, not their absolute value.
