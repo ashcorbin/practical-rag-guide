@@ -15,10 +15,10 @@ Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples
 - [x] Embeddings explained, with a small runnable similarity demo (#5)
 - [x] Vector databases: how they work and how the main options compare (table) (#6)
 - [x] Your first RAG app end to end in under 100 lines (with example) (#7)
-- [x] Part 1 summary page and diagram of the full RAG flow
+- [x] Part 1 summary page and diagram of the full RAG flow (#8)
 
 ## Part 2: Building the pipeline (`guide/02-pipeline`)
-- [ ] Loading documents: PDF, HTML, Markdown, and messy real-world files (with example)
+- [x] Loading documents: PDF, HTML, Markdown, and messy real-world files (with example)
 - [ ] Chunking strategies: fixed, recursive, semantic, and how to choose (with example)
 - [ ] Choosing an embedding model: quality, size, cost, multilingual
 - [ ] Indexing into a vector store, with metadata (with example)

@@ -8,3 +8,7 @@ numpy==2.5.5
 # 01-foundations/first_rag_app.py
 chromadb==1.5.9
 openai==3.66.0
+
+# 02-pipeline/load_documents.py
+pypdf==7.3.1
+beautifulsoup4==4.15.0
