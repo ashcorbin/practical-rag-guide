@@ -1,6 +1,7 @@
 # Examples
 
 Runnable code for each part of the guide. Every script is shown on its guide page.
+You need Python 3.12 or newer.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
