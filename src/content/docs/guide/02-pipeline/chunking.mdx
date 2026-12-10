@@ -1,0 +1,196 @@
+---
+title: Chunking strategies
+description: Why documents are split before embedding, how fixed-size, recursive and semantic chunking work, and how to choose a size and strategy.
+sidebar:
+  order: 2
+---
+
+import { Code, Tabs, TabItem, Steps } from '@astrojs/starlight/components';
+import chunking from '../../../../../examples/02-pipeline/chunking.py?raw';
+
+Chunking is splitting each loaded document into smaller pieces, *chunks*, which are embedded and retrieved one at a
+time. Where you cut decides what the retriever can find and what the model gets to read, so it's one of the
+highest-impact settings in the whole pipeline.
+
+## Why split at all?
+
+You could embed each document whole. In practice that works badly, for three reasons:
+
+- **Embedding models have an input limit.** Text past the limit is silently cut off, so the end of a long document
+  never makes it into its vector.
+- **One vector can't hold many topics.** A single embedding for a 30-page handbook is a blurry average of
+  everything in it. It won't sit close to a specific question about stove safety.
+- **The prompt has a budget.** Retrieval should hand the model the few paragraphs that answer the question, not
+  whole documents.
+
+Too small is a problem too. A chunk that says "It must be returned within 14 days" is useless if "it" was defined in
+the previous paragraph. The goal is chunks that are **small enough to be about one thing** and **large enough to
+make sense on their own**.
+
+## Size and overlap
+
+Two numbers control most chunkers:
+
+- **Chunk size** is the maximum length of a chunk. Production systems usually count it in tokens, because that's
+  what embedding models and LLMs count. This chapter uses characters to keep the code simple.
+- **Overlap** repeats a little text from the end of one chunk at the start of the next, so a sentence cut at the
+  boundary still appears whole somewhere. It costs extra storage and can return near-duplicate chunks.
+
+There's no universally right size. A sensible way to pick one is to start with a size that holds a typical
+paragraph or two from *your* documents, then adjust based on retrieval tests (Part 4 shows how to run them).
+
+## Three strategies
+
+<Tabs>
+  <TabItem label="Fixed-size">
+    Cut every *N* characters (or tokens), optionally with overlap. It ignores the text completely.
+
+    - **Pros:** trivial to write, predictable sizes, fast.
+    - **Cons:** cuts through words, sentences and sections. A chunk can start mid-sentence and end in the next
+      topic.
+
+    ```mermaid
+    flowchart LR
+      T["…the hip belt carries the load. Finally, clip the sternum strap…"]
+      T --> A["chunk 1: …the hip belt carries the load. Finally"]
+      T --> B["chunk 2: , clip the sternum strap…"]
+    ```
+  </TabItem>
+  <TabItem label="Recursive">
+    Try to split on the *biggest* natural boundary first: headings, then paragraphs, then lines, then sentences,
+    then words. Any piece still too large is split again with the next-smaller boundary. Small neighbouring pieces
+    are then merged back together up to the size limit.
+
+    - **Pros:** respects the document's own structure, cheap, works well on most text. This is the common default.
+    - **Cons:** chunk sizes vary, and it relies on the formatting (headings, blank lines) being present after
+      loading.
+
+    ```mermaid
+    flowchart TB
+      D[Document] -->|split at headings| S1[Section fits?]
+      S1 -->|yes| K[Keep as a chunk]
+      S1 -->|no: split at paragraphs| S2[Paragraph fits?]
+      S2 -->|yes| K
+      S2 -->|no: split at sentences, then words| S3[Smaller pieces]
+      S3 --> M[Merge neighbours up to the size limit]
+      K --> M
+    ```
+  </TabItem>
+  <TabItem label="Semantic">
+    Split where the *meaning* changes. Break the text into sentences, embed each one, and measure the distance
+    between neighbouring sentences. Where the distance jumps, the topic has probably shifted, so start a new chunk
+    there.
+
+    - **Pros:** chunks follow topics even when the formatting gives no hints, for example in transcripts or OCR
+      output with no headings.
+    - **Cons:** you embed every sentence during indexing (slower and more expensive), the threshold needs tuning,
+      and results depend on the embedding model and the sentence splitter.
+
+    ```mermaid
+    flowchart LR
+      S1[Sentence 1] -- close --> S2[Sentence 2] -- close --> S3[Sentence 3]
+      S3 -- "big jump: new chunk" --> S4[Sentence 4] -- close --> S5[Sentence 5]
+    ```
+  </TabItem>
+</Tabs>
+
+## Try it: three chunkers on one document
+
+The script below implements all three strategies from scratch (no framework), runs them on a short staff guide
+with three sections (backpack fitting, sleeping bags and stove safety), and prints each chunk's size, start and
+end.
+
+<Steps>
+
+1. Install the pinned dependencies:
+
+   ```bash
+   pip install -r examples/requirements.txt
+   ```
+
+2. Run the fast strategies first, then all three. The semantic chunker downloads the small embedding model from the
+   embeddings chapter on first use.
+
+   ```bash
+   python examples/02-pipeline/chunking.py --no-semantic
+   python examples/02-pipeline/chunking.py
+   ```
+
+</Steps>
+
+<Code code={chunking} lang="python" title="examples/02-pipeline/chunking.py" />
+
+### What the output shows
+
+Here are the first two strategies on the sample, with the size limit at 400 characters:
+
+```text title="python examples/02-pipeline/chunking.py --no-semantic"
+=== Fixed size (400, overlap 50): 5 chunks, 119-400 characters ===
+[ 1]  400 chars | # Staff trail guide  ## Fitting a backpack  Start with the h ... ngle back at roughly 45 degrees. Finally
+[ 2]  400 chars | , should angle back at roughly 45 degrees. Finally, clip the ...  rating is the temperature at which an a
+[ 3]  400 chars | he comfort rating is the temperature at which an average sle ... lation is heavier and bulkier, yet it ke
+[ 4]  400 chars | hetic insulation is heavier and bulkier, yet it keeps insula ...  the fuel line and seals for cracks befo
+[ 5]  119 chars | rch. Check the fuel line and seals for cracks before every t ... stove cool fully before packing it away.
+
+=== Recursive (max 400): 5 chunks, 219-392 characters ===
+[ 1]  392 chars | # Staff trail guide  ## Fitting a backpack  Start with the h ... should angle back at roughly 45 degrees.
+[ 2]  219 chars | Finally, clip the sternum strap across the chest at a comfor ... nts rarely show up while standing still.
+[ 3]  354 chars | ## Choosing a sleeping bag  Sleeping bags carry a comfort ra ... table. Recommend bags by comfort rating.
+[ 4]  224 chars | Down insulation is lighter and packs smaller, but it loses w ... mates or kayak trips, suggest synthetic.
+[ 5]  323 chars | ## Stove safety  Never run a stove inside a closed tent. Bur ... stove cool fully before packing it away.
+```
+
+Both produce five chunks, but they're very different:
+
+- **Fixed-size** chunks start mid-word ("he comfort rating", "hetic insulation") and chunk 2 runs from backpack
+  straps straight into sleeping bag ratings. A question about either topic retrieves a chunk that's half about
+  something else.
+- **Recursive** chunks each start at a heading, paragraph or sentence, and none crosses from one section into
+  another. Each section's heading stays attached to its text, which helps both the embedding and the reader. That
+  comes from a final pass in `recursive_chunks` that folds tiny leftovers, like a lone heading, into the next chunk.
+
+The semantic chunker's exact output depends on the model, but on this sample you should see breaks land near the
+three section changes, plus possibly a few extra breaks inside sections. Change `percentile` to see the trade-off:
+a lower value splits more often.
+
+:::tip[The same idea in LangChain]
+If you use LangChain, its `RecursiveCharacterTextSplitter` implements the recursive strategy. Its default boundaries are paragraphs, lines,
+words and finally single characters:
+
+```python
+from langchain_text_splitters import RecursiveCharacterTextSplitter  # langchain-text-splitters 1.2.0
+
+splitter = RecursiveCharacterTextSplitter(chunk_size=400, chunk_overlap=0)
+chunks = splitter.split_text(text)
+```
+
+Writing it yourself once, as above, makes it much easier to understand and tune the library version.
+:::
+
+## How to choose
+
+| Your documents | Start with | Why |
+| --- | --- | --- |
+| Docs, wikis, Markdown, well-structured HTML | Recursive, with headings as the first boundary | The structure is already there. Use it. |
+| PDFs and reports with clear paragraphs | Recursive, on paragraphs and sentences | Paragraphs are the natural unit. Headings may not survive extraction. |
+| Transcripts, chat logs, OCR text with little formatting | Semantic | There's no structure to follow, so follow the meaning. |
+| Short, self-contained records (FAQ entries, tickets, product descriptions) | No splitting: one record per chunk | They're already the right size and about one thing. |
+| Anything, when you need a quick baseline | Fixed-size with some overlap | Easy to reason about. Beat it with something better later. |
+
+Whatever you pick, **keep the metadata**. Every chunk should carry its document's source, title and page, plus its
+own position (for example a chunk number or the section heading), so answers can cite precisely.
+
+:::caution[Measure, don't guess]
+Chunking choices interact with the embedding model, the questions people ask and how many chunks you retrieve.
+Read a sample of your chunks to catch obvious problems, then compare settings with a retrieval test set
+(Part 4) rather than intuition.
+:::
+
+## Key takeaways
+
+- Chunks should be small enough to be about one thing and large enough to stand on their own.
+- Fixed-size chunking is simple but cuts through sentences and topics. Overlap only partly helps.
+- Recursive chunking follows the document's structure (headings, paragraphs, sentences) and is the best default.
+- Semantic chunking follows changes in meaning. Use it when there's no structure to follow, and accept the extra
+  indexing cost.
+- Keep source metadata on every chunk, and choose sizes by testing retrieval on your own documents.
