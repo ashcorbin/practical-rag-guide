@@ -1,0 +1,135 @@
+---
+title: How LLMs use context
+description: Tokens, context windows, why models hallucinate, and how grounding the prompt in retrieved text makes answers more reliable.
+sidebar:
+  order: 2
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+Everything a language model knows about your question arrives through one channel: the text you send it. This page
+explains how that channel works, why models sometimes make things up, and why filling the channel with the right
+sources (*grounding*) is the core idea behind RAG.
+
+## Two kinds of knowledge
+
+It helps to separate what a model knows into two places:
+
+- **Parametric knowledge** lives in the model's weights. It was learned during training, it's fuzzy, and you can't
+  inspect or update it directly. Think of it as a very well-read person's memory.
+- **In-context knowledge** is the text in the current request: the system instructions, the conversation so far,
+  and any documents you paste in. It's exact, current and fully under your control. Think of it as the notes on
+  the desk in front of that person.
+
+RAG is a way of putting the right notes on the desk before the model starts writing.
+
+## Tokens
+
+Models don't read characters or words. They read *tokens*, short chunks of text produced by a tokenizer. A common
+English word is often one token; a rare word, a long number or a piece of code may be split into several. As a
+rough rule for English prose, one token is about three quarters of a word, but the real count depends on the model's
+tokenizer and the language. Always measure with the tokenizer your provider documents rather than guessing.
+
+Tokens matter for two practical reasons: limits and pricing are both counted in tokens.
+
+## The context window
+
+The *context window* is the maximum number of tokens a model can handle in one request. It's a single budget shared by
+everything in the request **and** the answer the model writes back:
+
+```mermaid
+flowchart LR
+  subgraph W["Context window (one request)"]
+    direction LR
+    S[System instructions] --- H[Chat history] --- R[Retrieved passages] --- Q[User question] --- A[Room for the answer]
+  end
+```
+
+Current models range from a few thousand tokens to a million or more. A larger window is useful, but it doesn't
+make retrieval unnecessary:
+
+- **Cost and speed scale with input.** You pay for every token you send on every request, and long prompts take
+  longer to process.
+- **More text is not always better.** Models are better at using information near the start and end of a long
+  prompt than information buried in the middle. Researchers named this effect
+  ["lost in the middle"](https://arxiv.org/abs/2307.03172). Irrelevant passages also act as distractions.
+- **Your data is bigger than any window.** A company's documents easily run to millions of pages.
+
+So the goal is not "send everything". It's "send the few passages that matter", which is exactly what the retrieval
+step does. Part 3 returns to ordering and trimming context.
+
+## Why models hallucinate
+
+A model generates its answer one token at a time, each time picking a likely next token given everything before it.
+It's trained to produce text that *sounds* right, not to check whether a statement is true.
+
+When the question touches something the model saw often during training, "sounds right" and "is right" usually
+line up. When it doesn't (your private documents, a recent event, an obscure detail), the model still produces
+fluent, plausible text, because that's all it knows how to do. The result is a *hallucination*: a confident answer
+with no basis.
+
+Common triggers:
+
+- The fact was never in the training data (private or recent information).
+- The fact appeared rarely, so the model's memory of it is weak.
+- The question assumes something false ("Why did our Q3 launch slip?" when it didn't), and the model plays along.
+- The prompt asks for detail such as a citation, a figure or a quote that the model can't actually recall.
+
+## How grounding helps
+
+*Grounding* means giving the model source text in the prompt and asking it to answer from that text. It changes the
+task from recalling to reading, which models do far more reliably. Compare the two versions of the same request:
+
+<Tabs>
+  <TabItem label="Ungrounded">
+    ```text
+    What is the return window for opened electronics?
+    ```
+    The model has to rely on memory. It will probably give a typical retail policy, which may not be yours, and
+    there's no way to check where the answer came from.
+  </TabItem>
+  <TabItem label="Grounded">
+    ```text
+    You answer questions about our store policies.
+    Use only the sources below. If they don't answer the question,
+    reply "I don't know" and suggest contacting support.
+    Cite sources as [1], [2].
+
+    [1] Returns policy, updated 2026-09-01:
+    Opened electronics can be returned within 14 days with the
+    original packaging. A 10% restocking fee applies.
+
+    [2] Holiday returns, 2026:
+    Purchases made between Nov 15 and Dec 31 can be returned
+    until Jan 31.
+
+    Question: What is the return window for opened electronics?
+    ```
+    The answer can now come straight from source [1], mention the restocking fee, and point the user to the exact
+    policy.
+  </TabItem>
+</Tabs>
+
+Three parts of the grounded prompt do the work:
+
+1. **The sources**, clearly separated and numbered so they can be cited.
+2. **A scope rule**: answer only from the sources.
+3. **An escape hatch**: an explicit thing to say when the sources don't contain the answer. Without it, the model
+   tends to fill the gap from memory.
+
+:::caution[Grounding is only as good as the retrieval]
+If the retrieval step returns the wrong passages, a well-behaved model will either say "I don't know" or, worse,
+answer confidently from text that doesn't apply. Most of the work in a RAG system goes into getting the right passages
+into the window. That's what Parts 2 and 3 are about.
+:::
+
+## Key takeaways
+
+- A model's answer depends on its training (parametric knowledge) and on the text in the request (in-context
+  knowledge). Only the second is under your control.
+- Context windows are measured in tokens and shared between the prompt and the answer. Bigger windows cost more and
+  don't guarantee the model uses everything well.
+- Hallucination happens because models generate plausible text, not checked facts. It's most likely on private,
+  recent or rare information.
+- Grounding turns recall into reading: give numbered sources, restrict the answer to them, and give the model a
+  way to say "I don't know".
