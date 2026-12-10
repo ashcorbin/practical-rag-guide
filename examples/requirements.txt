@@ -1,0 +1,1 @@
+# Pinned dependencies for the examples. Each content PR adds what its example needs.

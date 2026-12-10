@@ -1,11 +1,14 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import mermaid from 'astro-mermaid';
 
 export default defineConfig({
   site: 'https://ashcorbin.github.io',
   base: '/practical-rag-guide',
   integrations: [
+    // Mermaid must come before Starlight so ```mermaid blocks render as diagrams.
+    mermaid({ theme: 'default', autoTheme: true }),
     starlight({
       title: 'Practical RAG Guide',
       description:
@@ -17,7 +20,10 @@ export default defineConfig({
       lastUpdated: true,
       sidebar: [
         { label: 'Start here', items: [{ label: 'About this guide', slug: 'about' }] },
-        { label: 'The guide', items: [{ autogenerate: { directory: 'guide' } }] },
+        { label: 'Part 1: Foundations', items: [{ autogenerate: { directory: 'guide/01-foundations' } }] },
+        { label: 'Part 2: Building the pipeline', items: [{ autogenerate: { directory: 'guide/02-pipeline' } }] },
+        { label: 'Part 3: Advanced retrieval', items: [{ autogenerate: { directory: 'guide/03-advanced' } }] },
+        { label: 'Part 4: Evaluation and operations', items: [{ autogenerate: { directory: 'guide/04-operations' } }] },
       ],
     }),
   ],

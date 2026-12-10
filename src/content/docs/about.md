@@ -17,3 +17,12 @@ a summary you can come back to later.
 - **Building the pipeline:** each stage from raw documents to a cited answer.
 - **Advanced retrieval:** techniques for when simple similarity search isn't enough.
 - **Evaluation and operations:** measuring quality, tracing, cost, and running it in production.
+
+## The big picture
+
+```mermaid
+flowchart LR
+  D[Your documents] --> C[Chunk] --> E[Embed] --> V[(Vector store)]
+  Q[Question] --> R[Retrieve]
+  V --> R --> P[Prompt with context] --> L[LLM] --> A[Grounded answer]
+```
