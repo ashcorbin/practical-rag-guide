@@ -7,7 +7,7 @@ If an item turns out too big, split it: tick the part you shipped and add the re
 Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples/<part>/`.
 
 ## Phase 0: Setup for content
-- [ ] Mermaid diagram support, sidebar groups for the four parts, and an `examples/` folder with README and `requirements.txt`
+- [x] Mermaid diagram support, sidebar groups for the four parts, and an `examples/` folder with README and `requirements.txt`
 
 ## Part 1: Foundations (`guide/01-foundations`)
 - [ ] What RAG is, the problem it solves, and when not to use it

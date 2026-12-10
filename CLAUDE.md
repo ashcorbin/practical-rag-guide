@@ -11,10 +11,26 @@ the next items from `ROADMAP.md` as pull requests.
    - `git checkout -b <type>/<short-slug>` (e.g. `content/chunking`, `ux/image-zoom`).
    - Do the work (rules below). Tick the item in `ROADMAP.md` and fill in the previous PR's number on its line.
    - `npm ci && npm run build` must pass. If the PR touches `examples/`, `python3 -m compileall -q examples` must pass.
-   - Commit (identity below), push, and open a PR: clear title, short body saying what changed and why.
-   - Wait for the **Build** check (`gh pr checks <n> --watch`), then merge with a merge commit:
-     `gh pr merge <n> --merge --delete-branch`. Then `git checkout main && git pull` before the next item.
+   - Commit (identity below), push with `git -c push.negotiate=true push -u origin <branch>`, and open a PR:
+     clear title, short body saying what changed and why.
+   - Wait for the **Build** check to pass, then merge with a merge commit and delete the branch, then
+     `git checkout main && git pull` before the next item.
    - If the build fails, fix it on the same branch. If it still fails, leave the PR open, explain in a PR comment, move on.
+
+## GitHub commands (GraphQL is blocked here: never use `gh pr create/merge/checks`, use REST)
+```
+R=repos/ashcorbin/practical-rag-guide
+# open PR
+gh api $R/pulls -f title='<title>' -f head='<branch>' -f base=main -f body='<body>' --jq .number
+# check status of the PR head (poll every 20s until all completed; conclusion must be success)
+SHA=$(gh api $R/pulls/<n> --jq .head.sha)
+gh api $R/commits/$SHA/check-runs --jq '.check_runs[] | [.name,.status,.conclusion] | @tsv'
+# merge (merge commit keeps the Co-authored-by trailers), then delete the branch
+gh api -X PUT $R/pulls/<n>/merge -f merge_method=merge
+gh api -X DELETE $R/git/refs/heads/<branch>
+# comment
+gh api $R/issues/<n>/comments -f body='<text>'
+```
 3. End with a short summary: PRs merged today (links), anything left open, next items up.
 
 ## Commit identity (required for every commit)
