@@ -20,8 +20,8 @@ Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples
 ## Part 2: Building the pipeline (`guide/02-pipeline`)
 - [x] Loading documents: PDF, HTML, Markdown, and messy real-world files (with example) (#9)
 - [x] Chunking strategies: fixed, recursive, semantic, and how to choose (with example) (#10)
-- [x] Choosing an embedding model: quality, size, cost, multilingual
-- [ ] Indexing into a vector store, with metadata (with example)
+- [x] Choosing an embedding model: quality, size, cost, multilingual (#11)
+- [x] Indexing into a vector store, with metadata (with example)
 - [ ] Retrieval basics: top-k, similarity thresholds, MMR (with example)
 - [ ] Prompting with retrieved context: templates that keep answers grounded
 - [ ] Answers with citations back to the source chunks (with example)
