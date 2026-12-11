@@ -19,3 +19,7 @@ langchain-text-splitters==1.2.0
 
 # 02-pipeline/index_documents.py uses chromadb (pinned above) plus the loader and chunker
 # from the two previous Part 2 examples.
+
+# 02-pipeline/retrieval_basics.py uses chromadb and numpy (pinned above).
+# Optional: the LangChain retriever options shown on the retrieval basics page.
+langchain-core==1.9.4
