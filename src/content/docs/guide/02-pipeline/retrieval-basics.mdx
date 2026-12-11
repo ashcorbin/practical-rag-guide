@@ -1,0 +1,193 @@
+---
+title: "Retrieval basics: top-k, thresholds and MMR"
+description: How many chunks to retrieve, when to return nothing at all, and how maximal marginal relevance stops near-duplicate chunks from crowding out useful ones.
+sidebar:
+  order: 5
+---
+
+import { Code, Steps } from '@astrojs/starlight/components';
+import demo from '../../../../../examples/02-pipeline/retrieval_basics.py?raw';
+
+With an index built, retrieval looks simple: embed the question and fetch the nearest chunks. Three settings decide
+what the model actually gets to read, though: how many chunks you take, how close a chunk must be to count, and
+whether you allow several chunks that say the same thing.
+
+## What a search returns
+
+A vector search returns a **ranked list**: chunk IDs, their text and metadata, and a score for each. Depending on
+the store, the score is either a *similarity* (higher is closer) or a *distance* (lower is closer). Chroma, used in
+this guide, reports distance. With the cosine space it's the **cosine distance**, which is 1 minus the cosine
+similarity from the embeddings chapter, so 0 means "same direction" and larger numbers mean less alike.
+
+Check which one your store gives you before writing any rule like "keep results above 0.8". Getting it backwards
+keeps exactly the wrong chunks.
+
+## Top-k: how many chunks
+
+*Top-k* means "return the *k* closest chunks". It's the default in every vector store and framework, and `k` is
+the most important retrieval setting you'll choose.
+
+- **Too small** and the answer may not be in what you retrieved, especially when it's spread over two chunks or
+  the best match is ranked second or third.
+- **Too large** and the prompt fills with loosely related text. That costs tokens and latency, and irrelevant
+  passages can distract the model or lead it to blend in facts that don't apply.
+
+A small number of chunks, such as 3 to 5, is a common starting point. The right value depends on chunk size (more
+small chunks or fewer large ones), on whether questions tend to need one fact or several, and on your model's
+context budget. Choose it the same way as everything else in this part: measure retrieval on a test set (Part 4)
+and look at what the model receives.
+
+:::note[Top-k always returns k results]
+Plain top-k has no notion of "nothing relevant". Ask about the weather and it still hands back the *k* least
+irrelevant chunks, and the model will be tempted to answer from them. That's what thresholds are for.
+:::
+
+## Similarity thresholds: when to return nothing
+
+A *threshold* (or *cut-off*) drops results that aren't close enough, so the list can be shorter than *k*, or
+empty. An empty list is useful: your app can say "I don't have information about that" without even calling the
+model, instead of letting the model improvise from unrelated text.
+
+```mermaid
+flowchart LR
+  Q[Question] --> S[Top-k search]
+  S --> T{Each result:<br/>distance ≤ cut-off?}
+  T -->|yes| K[Keep]
+  T -->|no| D[Drop]
+  K --> E{Anything left?}
+  E -->|yes| P[Build the prompt]
+  E -->|no| N["Answer: I don't know"]
+```
+
+The hard part is choosing the number. Scores aren't probabilities, and their range depends heavily on the
+embedding model: one model's "clearly relevant" can be another's "barely related". Short questions also tend to
+score differently from long ones. So never copy a threshold from somewhere else. Calibrate it:
+
+<Steps>
+
+1. Collect a few dozen real questions your documents **can** answer and a few dozen they **can't** (off-topic,
+   or about things you don't cover).
+2. Run them all and record the distance of the top result for each.
+3. Look at the two groups side by side and pick a cut-off between them. Where they overlap, decide which mistake
+   is worse: refusing a good question, or answering from the wrong text.
+4. Re-check the threshold whenever you change the embedding model or the chunking.
+
+</Steps>
+
+Thresholds work best **together with** top-k: *k* caps how much goes into the prompt, and the threshold sets a
+floor on quality.
+
+## MMR: relevant *and* varied
+
+Real document collections repeat themselves. The same policy appears in the handbook, the FAQ and last year's
+archived version. Top-k happily returns all three copies, because each is very close to the question. The prompt
+then holds one fact three times and nothing else, and the chunk that adds something new (say, the repairs policy
+when someone asks about returning a used tent) gets pushed out.
+
+*Maximal marginal relevance* (MMR), introduced by
+[Carbonell and Goldstein in 1998](https://www.cs.cmu.edu/~jgc/publication/MMR_DiversityBased_Reranking_SIGIR_1998.pdf)
+for search results and summaries, fixes this by picking results one at a time:
+
+<Steps>
+
+1. Fetch more candidates than you need: the closest `fetch_k` chunks, for example 20 when you want 4.
+2. Take the most relevant candidate first.
+3. For every remaining candidate, compute a score that rewards similarity to the question and penalizes
+   similarity to the chunks already chosen:
+
+   **score = λ × similarity(chunk, question) − (1 − λ) × max similarity(chunk, any chosen chunk)**
+
+4. Take the highest-scoring candidate, and repeat until you have *k*.
+
+</Steps>
+
+The weight λ (lambda, called `lambda_mult` in the code below and in LangChain) sets the balance. At 1, the penalty
+disappears and MMR is the same as plain top-k. At 0, only variety counts, and relevance is ignored after the first
+pick. Values around 0.5 are a common default. Lower them when your collection has lots of near-duplicates.
+
+`fetch_k` matters too. MMR can only choose from the candidates it's given, so if `fetch_k` equals `k` nothing
+changes. Too large, and low-relevance chunks start winning purely by being different.
+
+:::caution[Fix duplicates at the source when you can]
+MMR is a good safety net, but if your index holds an archived policy next to the current one, the better fix is in
+indexing: remove the old version, or store a `status` field and filter it out. MMR picks varied chunks; it can't
+tell which version is correct.
+:::
+
+## Try it: three ways to retrieve
+
+The script builds a small in-memory Chroma collection of shop knowledge, including three chunks that all say "30
+days, unused, with a receipt" (the current returns policy, an FAQ entry and an archived 2024 policy). It runs one
+question three ways and then asks something off-topic. MMR is written out in about 20 lines of NumPy so you can see
+exactly how it works.
+
+<Steps>
+
+1. Install the pinned dependencies:
+
+   ```bash
+   pip install -r examples/requirements.txt
+   ```
+
+2. Run it with the default question, then try your own and different settings:
+
+   ```bash
+   python examples/02-pipeline/retrieval_basics.py
+   python examples/02-pipeline/retrieval_basics.py "Do you repair backpacks?" --lambda-mult 0.3
+   python examples/02-pipeline/retrieval_basics.py --max-distance 0.5 --fetch-k 10
+   ```
+
+</Steps>
+
+<Code code={demo} lang="python" title="examples/02-pipeline/retrieval_basics.py" />
+
+### What to look for
+
+Exact distances depend on the embedding model, so read the output by comparing the four lists:
+
+- **Top-3** for "Can I return a tent after a camping trip?" will likely be dominated by the returns chunks. Look at
+  how much new information the second and third results add.
+- **MMR** keeps the best returns chunk, then prefers candidates that differ from it. Check whether the repairs
+  chunk, which says used tents are repaired, moves up. Lower `--lambda-mult` and watch the list get more varied,
+  until less relevant chunks start appearing.
+- **The off-topic question** still gets three results from plain top-k. Compare their distances with the ones for
+  the real question: that gap is what a threshold relies on. If the threshold list isn't empty, the default
+  `--max-distance 0.6` doesn't suit this model and question. Calibrate it as described above.
+- **Thresholding the real question** may also drop its weaker results. That's the trade-off in action.
+
+:::tip[The same settings in LangChain]
+LangChain's vector stores expose all three as retriever options (`langchain-core` 1.9.4):
+
+```python
+retriever = vector_store.as_retriever(search_kwargs={"k": 4})  # plain top-k
+retriever = vector_store.as_retriever(
+    search_type="similarity_score_threshold", search_kwargs={"score_threshold": 0.5}
+)
+retriever = vector_store.as_retriever(
+    search_type="mmr", search_kwargs={"k": 4, "fetch_k": 20, "lambda_mult": 0.5}
+)
+```
+
+Note that LangChain's `score_threshold` is a *relevance* score from 0 to 1 (higher is better), not a distance.
+How the store's raw score is converted depends on the integration, so calibrate on your own questions here too.
+:::
+
+## How to choose
+
+| Situation | Start with |
+| --- | --- |
+| Getting a first version working | Top-k with *k* around 3 to 5 |
+| Users ask things your documents don't cover | Add a calibrated distance threshold and a clear "I don't know" path |
+| Results repeat the same content (versions, FAQ copies, boilerplate) | MMR with `fetch_k` several times *k*, and clean up duplicates in the index |
+| Answers need facts from several places | A slightly larger *k*, MMR to keep the results varied, and the advanced techniques in Part 3 |
+
+## Key takeaways
+
+- A search returns a ranked list with a similarity or a distance. Know which one your store reports (Chroma: cosine
+  distance, lower is closer).
+- *k* trades missing the answer against flooding the prompt. Start small and tune it with a test set.
+- Top-k always returns *k* results. A calibrated threshold lets the system return nothing and say "I don't know".
+- Thresholds depend on the embedding model and data. Set them from real answerable and unanswerable questions, and
+  re-check after changes.
+- MMR balances relevance against redundancy using λ and a candidate pool of `fetch_k`. It's a safety net for
+  near-duplicates, not a substitute for cleaning the index.
