@@ -1,0 +1,265 @@
+---
+title: Choosing an embedding model
+description: How to pick an embedding model for retrieval by weighing quality on your own data, vector size, cost, speed, input length and language support.
+sidebar:
+  order: 3
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+The embedding model decides which chunks count as "similar" to a question, so it sets a ceiling on how good
+retrieval can be. This chapter walks through the trade-offs that matter and gives you a cheap way to compare
+candidates on your own documents before you commit.
+
+## Why this choice sticks
+
+Every chunk in your index is stored as a vector made by one particular model. Vectors from different models
+aren't comparable, so switching models later means **re-embedding every chunk** and rebuilding the index. For a
+few thousand chunks that's minutes. For tens of millions it's a planned migration with a real bill.
+
+That's a reason to spend an afternoon choosing well, and also a reason to record the model name (and any settings,
+such as output size) next to your index so you always know what made it.
+
+## Five questions to ask
+
+<Tabs>
+  <TabItem label="1. Quality">
+    How well does it put the *right* chunk near the question, for *your* documents and *your* users' wording?
+    Public benchmarks help you build a shortlist. Only a test on your own data tells you which model wins.
+  </TabItem>
+  <TabItem label="2. Size">
+    How long are the vectors? Longer vectors can hold more detail but cost more memory, disk and search time.
+    Many recent models let you choose a shorter output.
+  </TabItem>
+  <TabItem label="3. Cost and speed">
+    Hosted APIs charge per input token and add a network round trip. Open-weight models are free to run but need
+    hardware, and large ones need a GPU to be fast.
+  </TabItem>
+  <TabItem label="4. Input length">
+    How much text can one call embed before the rest is cut off? This must be larger than your biggest chunk.
+  </TabItem>
+  <TabItem label="5. Languages">
+    Does it handle every language in your documents *and* in your users' questions, including a question in one
+    language matching a document in another?
+  </TabItem>
+</Tabs>
+
+The rest of the chapter takes them one at a time.
+
+## Quality: shortlist from benchmarks, decide on your data
+
+The best-known public benchmark is [MTEB](https://huggingface.co/spaces/mteb/leaderboard) (Massive Text Embedding
+Benchmark). Its leaderboard scores models on many tasks, and you can filter it to the **retrieval** task and to the
+languages you care about. Use it to find a handful of candidates, then stop trusting it, for three reasons:
+
+- **Your domain is not the benchmark's.** Legal contracts, support tickets and product codes behave differently
+  from the web pages and Q&A pairs most benchmarks use.
+- **Small gaps on a leaderboard often vanish** (or flip) on a different dataset.
+- **Benchmarks can't see your users.** Real questions are short, misspelled and full of internal jargon.
+
+A small test on your own data is far more telling. You don't need much: 20 to 50 real questions, each paired
+with the chunk that answers it. For each candidate model, embed the chunks, embed the questions, and count how
+often the right chunk lands in the top few results. That fraction is the *hit rate*, and Part 4 covers it and other
+retrieval metrics properly.
+
+Here's the core of such a test with the [Sentence Transformers](https://www.sbert.net/) library, which runs
+open-weight models locally:
+
+```python title="Comparing models on your own questions (sketch)"
+from sentence_transformers import SentenceTransformer  # sentence-transformers 6.3.0
+
+def hit_rate(model_name, chunks, tests, k=3):
+    """tests is a list of (question, index of the chunk that answers it)."""
+    model = SentenceTransformer(model_name)
+    chunk_vectors = model.encode_document(chunks)
+    hits = 0
+    for question, answer_index in tests:
+        scores = model.similarity(model.encode_query([question]), chunk_vectors)[0]
+        top_k = scores.argsort(descending=True)[:k].tolist()
+        hits += answer_index in top_k
+    return hits / len(tests)
+
+for name in ["sentence-transformers/all-MiniLM-L6-v2", "Qwen/Qwen3-Embedding-0.6B"]:
+    print(name, hit_rate(name, chunks, tests))
+```
+
+`encode_query` and `encode_document` matter here: they apply the query and document prompts a model was trained
+with, when it defines them (more on that below). Use the same chunks you'll use in production, since chunk size
+and embedding model interact.
+
+:::tip[Read the misses]
+The score tells you which model wins. The questions each model gets *wrong* tell you why. Often the misses point
+at a chunking or data problem rather than the model.
+:::
+
+## Size: dimensions, storage and shortening vectors
+
+A model's *dimension* is the length of the vectors it outputs. It drives memory and disk use directly. Stored as
+32-bit floats (4 bytes per number), one million vectors take:
+
+| Dimensions | Raw size for 1 million vectors |
+| --- | --- |
+| 384 | about 1.5 GB |
+| 1,024 | about 4.1 GB |
+| 1,536 | about 6.1 GB |
+| 3,072 | about 12.3 GB |
+
+The index structure (such as the HNSW graph from the vector database chapter) adds overhead on top, and
+fast search wants the index in memory. At small scale none of this matters. At tens of millions of chunks it
+decides your hardware bill.
+
+### Shorter vectors from the same model
+
+Many recent models are trained with **Matryoshka representation learning** (MRL), named after Russian nesting
+dolls. Training packs the most important information into the *first* numbers of each vector, so you can keep
+only the first 256 or 512 and still get useful, slightly less accurate results. Providers expose this as an
+option:
+
+- OpenAI's `text-embedding-3` models take a `dimensions` parameter.
+- Cohere, Voyage and Gemini embedding models let you choose an output size.
+- In Sentence Transformers, `truncate_dim` does it for models that support it.
+
+```python title="Asking for shorter vectors"
+# Hosted: OpenAI (openai 3.66.0). Reads OPENAI_API_KEY from the environment.
+from openai import OpenAI
+
+client = OpenAI()
+response = client.embeddings.create(
+    model="text-embedding-3-small", input=["Tents can be rented by the weekend."], dimensions=512
+)
+vector = response.data[0].embedding  # 512 numbers instead of the default 1,536
+
+# Local: Sentence Transformers. Only meaningful for models trained with MRL.
+from sentence_transformers import SentenceTransformer
+
+model = SentenceTransformer("Qwen/Qwen3-Embedding-0.6B", truncate_dim=256)
+```
+
+:::caution[Only truncate models built for it]
+Cutting the end off a vector from a model that *wasn't* trained with MRL throws information away at random. Check
+the model card first. If you truncate vectors yourself (instead of using the provider's option), normalize them
+again afterwards so cosine and dot-product scores stay comparable. OpenAI's
+[embeddings guide](https://developers.openai.com/api/docs/guides/embeddings) shows this step.
+:::
+
+Shortening is also a cheap experiment: run your hit-rate test at full size and at a quarter of it. If the score
+barely moves, take the savings.
+
+## Query and document prompts
+
+Some models are trained to embed questions and documents slightly differently, because a short question and a
+long passage that answers it don't look alike. You tell the model which one it's looking at:
+
+- **Voyage**: `input_type="query"` or `"document"`. The
+  [docs](https://docs.voyageai.com/embeddings/) explain that this prepends a short fixed instruction to the text.
+- **Qwen3-Embedding**: a one-sentence task instruction on queries only, which Sentence Transformers applies with
+  `prompt_name="query"`.
+- **Sentence Transformers in general**: `encode_query` and `encode_document` pick the right prompt when the model
+  defines one, and fall back to plain encoding when it doesn't.
+
+Forgetting this is a common, silent mistake. Nothing errors, retrieval just gets worse. Check the model card for
+the exact usage.
+
+## Input length versus chunk size
+
+Every model has a maximum input length, counted in tokens. Text beyond it is cut off without warning. The range is
+wide: `all-MiniLM-L6-v2` truncates after 256 word pieces, while several current hosted models accept 32,000 tokens
+or more.
+
+A long limit is a safety margin, not an instruction to make huge chunks. The reasons from the chunking chapter
+still apply: one vector for a long, many-topic chunk is a blurry average. What you need is a limit comfortably
+above your **largest** chunk, measured with the model's own tokenizer, so nothing is truncated by surprise.
+
+## Languages
+
+If all your documents and questions are in English, most models will do. Otherwise check three things:
+
+1. **The model card lists your languages.** "Multilingual" can mean a handful or more than a hundred.
+2. **Cross-lingual retrieval works**, if users may ask in one language about documents written in another. Put
+   such pairs in your test set.
+3. **Tokenization is efficient for your scripts.** Some languages need many more tokens per word, which costs more
+   with hosted APIs and fills the input limit sooner.
+
+English-only models, such as `all-MiniLM-L6-v2`, are fine for English. Don't use them for anything else.
+
+## Hosted or open-weight?
+
+<Tabs>
+  <TabItem label="Hosted API">
+    You send text to a provider and get vectors back.
+
+    - **Pros:** no hardware to run, strong models, fast to start, scales with your traffic.
+    - **Cons:** cost per token (re-embedding a large corpus is a real line item), network latency on every query,
+      your text leaves your infrastructure, and the provider can retire a model, which forces a re-embed.
+  </TabItem>
+  <TabItem label="Open-weight, self-hosted">
+    You download the model and run it yourself, for example with Sentence Transformers.
+
+    - **Pros:** no per-token cost, data stays with you, works offline, and the model never changes unless you
+      change it.
+    - **Cons:** you run and scale the hardware. Small models are fine on a CPU, larger ones need a GPU to embed
+      millions of chunks in reasonable time.
+  </TabItem>
+</Tabs>
+
+Data rules often decide this before quality does. If documents may not leave your network, start with open-weight
+models.
+
+## A starting map
+
+The models below show the range on offer. Figures are taken from each provider's documentation or model card at
+the time of writing. Models and limits change often, so check the linked page before you decide, and treat this
+as a list to test, not a ranking.
+
+| Model | Type | Dimensions | Max input | Notes |
+| --- | --- | --- | --- | --- |
+| [`text-embedding-3-small`, `text-embedding-3-large`](https://developers.openai.com/api/docs/guides/embeddings) (OpenAI) | Hosted | 1,536 and 3,072 by default, shorter with `dimensions` | 8,192 tokens | The large model costs several times more per token than the small one |
+| [`embed-v5.0-pro`, `embed-v5.0-fast`](https://docs.cohere.com/docs/cohere-embed) (Cohere) | Hosted | 2,048 by default, down to 256 | 128k tokens | 100+ languages; also embeds images and mixed documents such as PDFs |
+| [`voyage-4`, `voyage-4-large`, `voyage-4-lite`](https://docs.voyageai.com/embeddings/) (Voyage AI) | Hosted | 1,024 by default; 256, 512 or 2,048 | 32,000 tokens | Domain models for code, finance and law also exist |
+| [`gemini-embedding-2`](https://ai.google.dev/gemini-api/docs/models/gemini-embedding-2) (Google) | Hosted | 128 to 3,072; 768, 1,536 or 3,072 recommended | 8,192 tokens | Also accepts images, video, audio and PDF input |
+| [`Qwen3-Embedding`](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B) 0.6B, 4B, 8B (Alibaba Qwen) | Open-weight, Apache 2.0 | Up to 1,024, 2,560 and 4,096; shorter via MRL | 32k tokens | 100+ languages; uses a query instruction |
+| [`bge-m3`](https://huggingface.co/BAAI/bge-m3) (BAAI) | Open-weight, MIT | 1,024 | 8,192 tokens | 100+ languages; can also produce sparse and multi-vector outputs for hybrid search |
+| [`voyage-4-nano`](https://docs.voyageai.com/embeddings/) (Voyage AI) | Open-weight | 1,024 by default; 256, 512 or 2,048 | 32,000 tokens | Small open model in the same family as the hosted ones |
+| [`all-MiniLM-L6-v2`](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (Sentence Transformers) | Open-weight, Apache 2.0 | 384 | 256 word pieces | English only; tiny and fast on a CPU. Good for learning and prototypes |
+
+Prices aren't in the table because they change. Hosted providers publish per-token prices on their pricing
+pages. Estimate your bill as (tokens in your corpus × price) for the first index, plus re-embedding whenever
+documents change, plus one embedding per user query.
+
+## Putting it together
+
+```mermaid
+flowchart TB
+  A{Can documents leave your network?} -->|No| B[Shortlist open-weight models]
+  A -->|Yes| C[Shortlist hosted and open-weight models]
+  B --> D{Non-English documents or questions?}
+  C --> D
+  D -->|Yes| E[Keep only models that list your languages]
+  D -->|No| F[Any strong model is a candidate]
+  E --> G[Run a hit-rate test on 20-50 of your own questions]
+  F --> G
+  G --> H{Two models close?}
+  H -->|Yes| I[Pick the cheaper, faster or smaller one]
+  H -->|No| J[Pick the winner]
+  I --> K[Try a shorter output size if the model supports it]
+  J --> K
+```
+
+:::note[A sensible default while you prototype]
+Start with whatever is easiest to run, such as the small local model from Part 1 or a small hosted model, and get
+the whole pipeline working. Swap the model once you have a test set to judge it with. Choosing before you can
+measure is guessing.
+:::
+
+## Key takeaways
+
+- The embedding model caps retrieval quality, and changing it means re-embedding everything, so record which model
+  and settings built each index.
+- Use leaderboards such as MTEB to build a shortlist, then decide with a hit-rate test on your own questions and
+  chunks.
+- Dimensions drive storage and search cost. Models trained with Matryoshka learning can output shorter vectors
+  with little loss. Test before you shrink.
+- Use the model's query and document modes (`input_type`, prompts, `encode_query` / `encode_document`). Skipping
+  them hurts quality silently.
+- Make sure the input limit covers your largest chunk, the model supports every language you need, and the
+  hosted-versus-local decision fits your data rules and budget.
