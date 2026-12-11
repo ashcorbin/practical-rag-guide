@@ -1,0 +1,234 @@
+---
+title: Indexing into a vector store
+description: Storing chunks with stable IDs and useful metadata, keeping the index in sync as documents change, and a runnable incremental indexer built on Chroma.
+sidebar:
+  order: 4
+---
+
+import { Code, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import indexer from '../../../../../examples/02-pipeline/index_documents.py?raw';
+
+Indexing is the step that turns your chunks into something searchable: each chunk is embedded and stored in a
+vector store together with an ID and metadata. Done carefully, it lets you cite sources, filter results and update
+the index as documents change without rebuilding it from scratch.
+
+## What one stored record holds
+
+Every chunk becomes one record with four parts:
+
+| Part | Example | What it's for |
+| --- | --- | --- |
+| **ID** | `trail-guide.md#3` | Finding this exact record again to update or delete it |
+| **Text** | "Down insulation is lighter and packs smaller…" | What the model reads when this chunk is retrieved |
+| **Vector** | 384 numbers | What similarity search compares against the question |
+| **Metadata** | `{"source": …, "section": "Choosing a sleeping bag", "chunk_index": 3, …}` | Citations, filters and keeping the index in sync |
+
+The vector is the only part retrieval strictly needs. The other three are what make a RAG system you can trust,
+debug and maintain.
+
+```mermaid
+flowchart LR
+  D[Loaded document<br/>text + metadata] --> C[Chunks]
+  C --> I[Give each chunk<br/>a stable ID]
+  C --> M[Build chunk metadata]
+  C --> E[Embed chunk text]
+  I --> S[(Vector store)]
+  M --> S
+  E --> S
+```
+
+## Metadata worth keeping
+
+Metadata is a set of key-value pairs stored next to each vector. Think about three groups:
+
+<Tabs>
+  <TabItem label="From the document">
+    Copied from what the loader produced, so every chunk knows where it came from.
+
+    - `source`: file path or URL, for links and citations
+    - `title`, `type` (pdf, html, markdown), `page` for PDFs
+    - Anything you may filter on later: product, language, department, date, and who is allowed to see it
+  </TabItem>
+  <TabItem label="About the chunk">
+    Where the chunk sits inside its document.
+
+    - `section`: the nearest heading above the chunk, which reads well in a citation ("Staff trail guide ›
+      Choosing a sleeping bag")
+    - `chunk_index` and `chunk_count`, so you can fetch neighbouring chunks when one isn't enough context (Part 3
+      builds on this)
+  </TabItem>
+  <TabItem label="For maintenance">
+    So the index can be kept in sync and audited.
+
+    - `doc_id`: one stable name per source document, shared by all its chunks
+    - `doc_hash`: a fingerprint of the document's text, to detect changes
+    - `indexed_at`: when the chunk was written
+    - The embedding model and chunk size, stored once on the collection rather than on every chunk
+  </TabItem>
+</Tabs>
+
+Most vector stores keep metadata **flat**: strings, numbers and booleans (Chroma also accepts lists of these), not
+nested objects. Store a page number as a number, not as text, so range filters such as "page greater than 10"
+work.
+
+:::caution[Add filter fields now]
+Metadata you didn't store can't be filtered on later without re-indexing. If there's any chance you'll need to
+restrict results by customer, team or permission level, store that field from day one.
+:::
+
+## Stable IDs
+
+A vector store generates random IDs if you let it, but then you can't find a chunk again when its document
+changes. Build IDs from things that don't change between runs instead:
+
+- **Document ID**: the file's path inside your document folder, or a URL, plus the page for PDFs. For example
+  `manuals/stove.pdf:p4`.
+- **Chunk ID**: the document ID plus the chunk's position: `manuals/stove.pdf:p4#2`.
+
+Readable IDs like these also make debugging easier: when a strange chunk turns up in results, its ID tells you
+exactly where to look.
+
+## Keeping the index in sync
+
+Documents get added, edited and deleted. A rebuild from scratch handles all of that, and for a few hundred
+documents it's the simplest correct choice. Past that, re-embedding everything on every run wastes time and, with a
+hosted embedding model, money. An *incremental* indexer handles three cases:
+
+```mermaid
+flowchart TB
+  L[Load every document] --> H{doc_id in the index?}
+  H -->|No| A[New: chunk, embed, add]
+  H -->|Yes| X{Same doc_hash?}
+  X -->|Yes| U[Unchanged: skip]
+  X -->|No| R[Changed: delete all its chunks,<br/>then chunk, embed, add]
+  L --> G[Any doc_id in the index<br/>that wasn't loaded?]
+  G -->|Yes| D[Deleted: remove its chunks]
+```
+
+Two details make this work:
+
+- **Compare a hash, not a timestamp.** File modification times change when files are copied or checked out. A hash
+  of the cleaned text changes only when the content does.
+- **Delete, then add, when a document changes.** Many stores offer *upsert* (update if the ID exists, insert if
+  not), but upsert alone isn't enough. If an edit shortens a document from five chunks to three, upserting `#0` to
+  `#2` leaves stale `#3` and `#4` behind, and they'll keep turning up in answers. Deleting by `doc_id` first
+  avoids that.
+
+:::note[What if a run crashes halfway?]
+In the order above, a crash between the delete and the add leaves a document missing from the index. The next run
+sees no stored hash for it, treats it as new and adds it back, so the index heals itself. Production systems often
+go further and write a new version before removing the old one, so a document is never missing.
+:::
+
+## Try it: an incremental indexer
+
+The script below joins the earlier Part 2 examples into one pipeline. It loads the sample folder with
+`load_documents.py`, splits each document with the recursive chunker from `chunking.py`, and stores the chunks in
+a [Chroma](https://docs.trychroma.com/) collection on disk. Chroma embeds the text with its default local model,
+the same `all-MiniLM-L6-v2` used in Part 1, so no API key is needed.
+
+<Steps>
+
+1. Install the pinned dependencies:
+
+   ```bash
+   pip install -r examples/requirements.txt
+   ```
+
+2. Build the index. The first run downloads Chroma's embedding model once.
+
+   ```bash
+   python examples/02-pipeline/index_documents.py
+   ```
+
+3. Run it again without changing anything. Nothing should be re-embedded.
+
+4. Edit one sample file (add a sentence to `sample-docs/repairs.md`, say) and run it once more. Only that document
+   is re-indexed. Delete a file and its chunks disappear on the next run. `--reset` rebuilds from empty.
+
+</Steps>
+
+<Code code={indexer} lang="python" title="examples/02-pipeline/index_documents.py" />
+
+### What the output shows
+
+The document counts don't depend on the embedding model, so you should see these exact lines. First run, then a
+second run with nothing changed, then a run after editing `repairs.md`:
+
+```text
+Documents: 4 added, 0 updated, 0 unchanged, 0 removed
+Chunks embedded this run: 8. Chunks in the index: 8
+
+Documents: 0 added, 0 updated, 4 unchanged, 0 removed
+Chunks embedded this run: 0. Chunks in the index: 8
+
+Documents: 0 added, 1 updated, 3 unchanged, 0 removed
+Chunks embedded this run: 1. Chunks in the index: 8
+```
+
+After each run the script asks three questions and prints, for each result, its distance (smaller is closer), its
+chunk ID and its section:
+
+- **"How much does express delivery cost?"** should put `faq.html #0` first.
+- **"Is synthetic or down better for wet trips?"** should put the `trail-guide.md` chunk from the
+  *Choosing a sleeping bag* section first. The section label comes from metadata, ready to use in a citation.
+- The express-delivery question is asked again **with a filter**, `where={"type": "markdown"}`. Now the FAQ, which
+  is HTML, can't be returned at all, and you get the closest Markdown chunks instead, none of which answer the
+  question.
+
+That last query is a useful warning. A metadata filter is a hard rule applied together with the similarity search:
+it doesn't make results better, it limits which records are allowed. Use filters for things that must hold (a
+user's permissions, a product version), not as a way to tune relevance. Part 3 goes deeper into filtering.
+
+### Things to notice in the code
+
+- `open_collection` uses `PersistentClient`, so the index lives in a folder (`examples/02-pipeline/.chroma`) and
+  survives restarts. It also stores the embedding model name and chunk size as **collection metadata**.
+- `document_id` builds IDs from the path *relative to the folder*, so moving the whole folder doesn't change them.
+- `chunk_records` tracks the latest Markdown heading as it walks through the chunks, which is how each chunk gets
+  its `section`.
+- `index_folder` adds records in batches no larger than `client.get_max_batch_size()`, Chroma's limit on one
+  `add` call. Embedding in batches is also much faster than one chunk at a time with any model or API.
+- `stored_hashes` reads the index page by page with `limit` and `offset`, so it still works when the collection
+  is large.
+
+## The same ideas in other stores
+
+Every vector store has the same building blocks under different names. Chroma calls the extra fields *metadata*,
+Qdrant calls them a *payload*, and in pgvector they're ordinary table columns. Here is the record from this
+chapter as a PostgreSQL table with the [pgvector](https://github.com/pgvector/pgvector) extension:
+
+```sql title="The same record in PostgreSQL with pgvector"
+CREATE EXTENSION IF NOT EXISTS vector;
+
+CREATE TABLE chunks (
+  id          text PRIMARY KEY,          -- 'trail-guide.md#3'
+  doc_id      text NOT NULL,             -- 'trail-guide.md'
+  content     text NOT NULL,
+  embedding   vector(384) NOT NULL,      -- must match the model's dimension
+  source      text,
+  section     text,
+  chunk_index integer,
+  doc_hash    text,
+  indexed_at  timestamptz DEFAULT now()
+);
+CREATE INDEX ON chunks (doc_id);         -- fast "delete all chunks of this document"
+
+-- a changed document: remove its old chunks, then insert the new ones
+DELETE FROM chunks WHERE doc_id = 'trail-guide.md';
+```
+
+The pattern carries over unchanged: stable IDs, a `doc_id` on every chunk, a content hash, and delete-then-insert
+for changed documents.
+
+## Key takeaways
+
+- Each stored record is an ID, the chunk text, its vector and metadata. Retrieval uses the vector; everything else
+  makes the system citable, filterable and maintainable.
+- Store document metadata (source, title, page), chunk metadata (section, position) and maintenance metadata
+  (`doc_id`, content hash, timestamp), and add any filter fields you might need from the start.
+- Build IDs from stable things like the relative path, page and chunk position, never random values.
+- Index incrementally by comparing content hashes: skip unchanged documents, delete and re-add changed ones, and
+  remove chunks of deleted ones.
+- Record the embedding model and chunk size with the index. A metadata filter restricts results; it doesn't rank
+  them.
