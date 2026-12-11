@@ -22,8 +22,8 @@ Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples
 - [x] Chunking strategies: fixed, recursive, semantic, and how to choose (with example) (#10)
 - [x] Choosing an embedding model: quality, size, cost, multilingual (#11)
 - [x] Indexing into a vector store, with metadata (with example) (#12)
-- [x] Retrieval basics: top-k, similarity thresholds, MMR (with example)
-- [ ] Prompting with retrieved context: templates that keep answers grounded
+- [x] Retrieval basics: top-k, similarity thresholds, MMR (with example) (#13)
+- [x] Prompting with retrieved context: templates that keep answers grounded
 - [ ] Answers with citations back to the source chunks (with example)
 - [ ] Conversational RAG: follow-up questions and chat history (with example)
 - [ ] Part 2 summary page and pipeline diagram
