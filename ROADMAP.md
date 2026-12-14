@@ -26,10 +26,10 @@ Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples
 - [x] Prompting with retrieved context: templates that keep answers grounded (#14)
 - [x] Answers with citations back to the source chunks (with example) (#15)
 - [x] Conversational RAG: follow-up questions and chat history (with example) (#16)
-- [x] Part 2 summary page and pipeline diagram
+- [x] Part 2 summary page and pipeline diagram (#17)
 
 ## Part 3: Advanced retrieval (`guide/03-advanced`)
-- [ ] Query rewriting, expansion and HyDE (with example)
+- [x] Query rewriting, expansion and HyDE (with example)
 - [ ] Hybrid search: keyword (BM25) plus vector (with example)
 - [ ] Reranking with cross-encoders (with example)
 - [ ] Metadata filtering and self-querying retrieval (with example)
