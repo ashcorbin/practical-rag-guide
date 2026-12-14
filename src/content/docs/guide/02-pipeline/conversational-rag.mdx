@@ -1,0 +1,266 @@
+---
+title: "Conversational RAG: follow-ups and chat history"
+description: Why follow-up questions break retrieval, how to rewrite them into standalone questions, and how much chat history to send, store and trim.
+sidebar:
+  order: 8
+---
+
+import { Code, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import demo from '../../../../../examples/02-pipeline/conversational_rag.py?raw';
+
+Real users don't ask one perfect question. They ask "Could you fix it instead?" and "How long would that be?",
+and expect the assistant to remember what "it" and "that" mean. This chapter adds a chat layer to the pipeline:
+one extra step that makes follow-ups searchable, and a few rules for handling history.
+
+## Why follow-ups break retrieval
+
+Take this exchange with the shop assistant from earlier chapters:
+
+> **User:** Can I return a tent I've used on a camping trip?
+>
+> **Assistant:** No. Tents used outdoors can't be returned, only repaired.
+>
+> **User:** Could you fix it instead?
+
+The model answering the third message can read the conversation, so it knows "it" is the tent. Retrieval can't.
+If you embed "Could you fix it instead?" on its own, the vector has nothing about tents or repairs in it, and the
+search returns whatever happens to be nearby. The model then gets the wrong sources, and with the grounding rules
+from the prompting chapter, it correctly says it can't find the answer.
+
+The usual fix is to **rewrite the follow-up into a standalone question** before retrieval. A *standalone question*
+can be understood without the conversation: "Can you repair a tent that I've used on a camping trip?"
+
+## The conversational pipeline
+
+Each turn now has up to two model calls: a short one that rewrites the question, and the normal answer call.
+
+```mermaid
+flowchart LR
+  U[New message] --> F{First turn?}
+  F -->|yes| S[Standalone question]
+  F -->|no| W[Rewrite with<br/>recent history]
+  W --> N{Needs the<br/>documents?}
+  N -->|no| D[Reply without retrieval]
+  N -->|yes| S
+  S --> R[Retrieve chunks]
+  R --> A[Answer call:<br/>instructions + trimmed history<br/>+ sources + message]
+  A --> H[Store message and answer<br/>in history, without sources]
+```
+
+Three details in that diagram save cost and mistakes:
+
+- **Skip the rewrite on the first turn.** There's nothing to resolve yet.
+- **Let the rewrite step say "no search needed".** "Thanks!" and "Hello" don't need retrieval, and retrieving for
+  them pulls in random chunks.
+- **Store the conversation without the sources.** Next turn gets fresh sources for its own question.
+
+## Rewriting the question
+
+The rewrite is a small, focused task, so a smaller and faster model usually handles it well. Give it the recent
+conversation and the latest message, and ask for one question back:
+
+```text title="Rewrite instructions"
+You rewrite the user's latest message for a search engine.
+Using the conversation for context, rewrite the latest message as one standalone question that
+can be understood without the conversation. Replace words like "it", "that" and "the second one"
+with what they refer to. Keep the user's own wording where you can.
+If the latest message starts a new topic, don't carry over details from the old topic.
+If the latest message needs no information from the shop's documents (thanks, greetings),
+reply exactly NO_SEARCH.
+Reply with the question only.
+```
+
+Each rule fixes a failure you'll otherwise see in logs:
+
+| Rule | Failure it prevents |
+| --- | --- |
+| Replace "it", "that", "the second one" | The rewrite repeats the vague words and retrieval still fails |
+| Keep the user's wording | The model "improves" the question into something the user didn't ask |
+| Don't carry over an old topic | "Do you ship to Norway?" becomes "Do you ship repaired tents to Norway?" |
+| Fixed `NO_SEARCH` reply | Retrieval runs on "thanks" and the answer cites random chunks |
+
+:::tip[Log both versions]
+Store the original message and the rewrite side by side. When an answer goes wrong, the rewrite is the first place
+to look, and you can only check it if you kept it.
+:::
+
+### Other ways to handle follow-ups
+
+Rewriting is the most common approach, but not the only one:
+
+- **Embed the last few messages together.** No extra model call, but old topics leak into every search, and long
+  inputs blur the vector.
+- **Let the model decide when to search.** Give the answering model a search tool and let it write its own query
+  when it needs one. This handles follow-ups naturally and is the starting point for the agentic retrieval chapter
+  in Part 3. It costs more calls and is harder to test.
+- **Retrieve with both** the raw message and the rewrite, and merge the results. A cheap safety net when the rewrite
+  sometimes drifts.
+
+## What goes into the answer call
+
+The answer call gets four things: the same fixed instructions as before, a trimmed copy of the conversation, fresh
+sources for this turn, and the latest message. Sending the standalone question along with the original helps the
+model stay on the same reading of the question that retrieval used:
+
+```text
+<sources>
+<source id="1" title="Repair times">Most repairs take up to 10 working days. ...</source>
+</sources>
+
+Question: And how long would that be?
+(Standalone version: How long does a tent repair take?)
+```
+
+Add one rule to the instructions so the model doesn't answer from facts that only appeared in earlier turns:
+
+```text
+Use only the information in the sources given with the latest message; earlier sources are gone.
+Use the conversation only to understand what the user means.
+```
+
+## Managing history
+
+### What to store
+
+For each turn, store the user's original message and the assistant's answer. Leave out the retrieved sources:
+they're usually the largest part of the request, and the next turn retrieves its own. Also remove citation markers
+from stored answers. `[1]` pointed at that turn's first source; next turn, `[1]` is a different chunk, and old
+markers in the history confuse the model and your citation checks.
+
+### How much to send
+
+History grows every turn, and every token in it is paid for again on every request. Trim it before each call:
+
+- **Keep the last few turns.** Most follow-ups refer to the previous one or two turns. Six messages (three
+  exchanges) is a reasonable starting point.
+- **Cap the size.** A character or token budget stops one long pasted message from taking over the window. As a
+  rough guide, English text averages about four characters per token.
+- **Never start on an assistant message.** If trimming cuts mid-exchange, drop the orphaned answer too.
+- **Summarize older turns** if users run long sessions that keep referring back. A short running summary ("The
+  user is asking about repairing a used tent bought in 2025") costs far less than the full transcript.
+
+```python title="Trimming history"
+def trim_history(history: list[dict]) -> list[dict]:
+    kept, used = [], 0
+    for message in reversed(history[-MAX_HISTORY_TURNS:]):
+        used += len(message["content"])
+        if used > MAX_HISTORY_CHARS:
+            break
+        kept.insert(0, message)
+    while kept and kept[0]["role"] == "assistant":
+        kept.pop(0)
+    return kept
+```
+
+### Who keeps the state
+
+You can keep the conversation yourself or let the model provider keep it. With the OpenAI Responses API there are
+three options (see OpenAI's [conversation state guide](https://developers.openai.com/api/docs/guides/conversation-state)):
+
+<Tabs>
+  <TabItem label="Your own list">
+    Send the trimmed history as a list of messages in `input` every turn. You decide exactly what the model sees,
+    which is what RAG needs: old sources out, citations stripped, history trimmed.
+
+    ```python
+    response = client.responses.create(
+        model=MODEL, instructions=ANSWER_INSTRUCTIONS,
+        input=[*trim_history(history), {"role": "user", "content": latest}],
+    )
+    ```
+  </TabItem>
+  <TabItem label="previous_response_id">
+    Pass the ID of the last response and the API links the turns for you. Convenient, but everything from earlier
+    turns stays in the chain, **including every turn's retrieved sources**, and OpenAI's guide notes that all
+    previous input tokens in the chain are billed as input. Top-level `instructions` also don't carry over, so send
+    them on every call.
+
+    ```python
+    response = client.responses.create(
+        model=MODEL, instructions=ANSWER_INSTRUCTIONS,
+        previous_response_id=last_response.id, input=latest,
+    )
+    ```
+  </TabItem>
+  <TabItem label="Conversations API">
+    Create a conversation object once and pass its ID with each request. Useful when several services or devices
+    need to continue the same chat. It has the same drawback for RAG: the stored items include the sources you
+    sent.
+
+    ```python
+    conversation = client.conversations.create()
+    response = client.responses.create(
+        model=MODEL, instructions=ANSWER_INSTRUCTIONS,
+        conversation=conversation.id, input=latest,
+    )
+    ```
+  </TabItem>
+</Tabs>
+
+For RAG, keeping your own list is usually the better default. Chaining on the server keeps every past turn's
+sources, so requests grow quickly, and you can't remove an outdated or wrong source from the context.
+
+## Run the example
+
+The example runs a five-turn scripted conversation. Offline, it uses stored rewrites and a tiny keyword search
+instead of embeddings, so you can watch retrieval fail and recover without an API key or a model download. With
+`--live` it uses Chroma, asks the model for the rewrites and the answers, and `--chat` lets you type your own
+questions.
+
+<Steps>
+
+1. Run the offline version:
+
+   ```bash
+   python examples/02-pipeline/conversational_rag.py
+   ```
+
+2. Run it with a real model:
+
+   ```bash
+   export OPENAI_API_KEY=...
+   python examples/02-pipeline/conversational_rag.py --live
+   ```
+
+3. Chat with it yourself:
+
+   ```bash
+   python examples/02-pipeline/conversational_rag.py --live --chat
+   ```
+
+</Steps>
+
+<Code code={demo} lang="python" title="examples/02-pipeline/conversational_rag.py" />
+
+### What to look for
+
+In the offline run, compare the two retrieval lines for each turn:
+
+```text
+=== User: Could you fix it instead?
+    standalone: Can you repair a tent that I've used on a camping trip?
+    retrieved with the raw message: nothing
+    retrieved with the standalone:  ['returns', 'repairs']
+
+=== User: And how long would that be?
+    standalone: How long does a tent repair take?
+    retrieved with the raw message: nothing
+    retrieved with the standalone:  ['repair-times', 'returns']
+```
+
+The raw follow-ups find nothing; the rewrites find the repair chunks. The topic switch to shipping keeps no trace of
+tents, and the closing "Great, thanks." skips retrieval entirely. The offline keyword search fails more completely
+than vector search would. With `--live`, a raw follow-up will still return *something*, but rarely the right
+chunk.
+
+## Key takeaways
+
+- Follow-up messages like "Could you fix it instead?" can't be retrieved on their own. Rewrite them into a
+  standalone question first, using the recent conversation.
+- Skip the rewrite on the first turn, let it answer `NO_SEARCH` for small talk, and tell it not to drag an old topic
+  into a new question.
+- Send the answer call fixed instructions, trimmed history, fresh sources and the latest message, and tell the model
+  that earlier sources are gone.
+- Store messages and answers without sources or citation markers, and trim by turn count and size before every call.
+- Keeping history in your own code gives you control over what the model sees. Server-side chaining also keeps
+  every past turn's sources, and you pay for them again each turn.
