@@ -24,8 +24,8 @@ Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples
 - [x] Indexing into a vector store, with metadata (with example) (#12)
 - [x] Retrieval basics: top-k, similarity thresholds, MMR (with example) (#13)
 - [x] Prompting with retrieved context: templates that keep answers grounded (#14)
-- [x] Answers with citations back to the source chunks (with example)
-- [ ] Conversational RAG: follow-up questions and chat history (with example)
+- [x] Answers with citations back to the source chunks (with example) (#15)
+- [x] Conversational RAG: follow-up questions and chat history (with example)
 - [ ] Part 2 summary page and pipeline diagram
 
 ## Part 3: Advanced retrieval (`guide/03-advanced`)
