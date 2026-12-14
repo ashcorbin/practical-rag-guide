@@ -1,0 +1,273 @@
+---
+title: Answers with citations
+description: How to get a model to cite the chunks it used, turn those citations back into links, and catch citations that point nowhere or don't support the claim.
+sidebar:
+  order: 7
+---
+
+import { Code, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import demo from '../../../../../examples/02-pipeline/citations.py?raw';
+
+A citation is a pointer from a sentence in the answer to the chunk it came from. It lets a reader check a claim in
+one click, and when an answer is wrong it shows you whether retrieval or generation caused it. This chapter covers
+how to ask for citations, how to turn them into links, and how to check them in code before the user sees them.
+
+## Why the model shouldn't write the links
+
+The prompting chapter numbered each source and asked the model to cite like `[1]`. That split of work is deliberate:
+
+- **The model only produces a small number.** Numbers are short, hard to garble, and easy to find with a regular
+  expression.
+- **Your code owns everything else.** The mapping from `1` to a chunk ID, title, section and URL never passes
+  through the model, so it can't invent a URL or mistype one.
+
+The numbers are only valid for one prompt. Number `1` this turn and number `1` next turn are usually different
+chunks, so always resolve citations with the list of chunks you sent in that request.
+
+```mermaid
+flowchart LR
+  R[Retrieved chunks] --> N["Number them 1..n<br/>keep the map in code"]
+  N --> M[Model answers<br/>with markers like 1]
+  M --> P[Parse markers]
+  P --> C{Checks}
+  C -->|unknown number| D[Drop it, log it]
+  C -->|sentence with no citation| F[Flag or remove]
+  C -->|ok| U["Renumber, add links,<br/>show to the user"]
+```
+
+## Three ways to get citations
+
+| Approach | How it works | Good for | Watch out for |
+| --- | --- | --- | --- |
+| **Inline markers** | The prompt asks for `[n]` after each sentence. Your code parses them | Any model, streaming answers, short answers | The model may skip markers or cite a number that doesn't exist |
+| **Structured output** | The model returns JSON: a list of claims, each with source IDs and a quote | Strict domains where every claim must be checked | No streaming of the final text; more output tokens |
+| **Native API citations** | You pass chunks as special content blocks and the API returns citation objects that point into them | Providers that support it | Tied to one provider's API format |
+
+There is also a fourth option that doesn't involve the prompt at all: **post-hoc attribution**. You generate an
+answer without citations, then match each sentence to the chunk it's most similar to, using embeddings or a second
+model. It works with any answer, but it only finds the most similar chunk, which isn't always the chunk that supports
+the claim.
+
+## Inline markers
+
+Inline markers are the place to start. The rules from the strict template in the prompting chapter already ask for
+them. Three additions make them easier to check:
+
+```text
+- End every sentence that uses a source with its id in square brackets, like [1] or [1][2].
+- Only cite ids that appear in the sources. Don't cite a source you didn't use.
+```
+
+Once the answer comes back, parse the markers and run three checks:
+
+1. **Unknown numbers.** A citation to `[5]` when you sent three sources points at nothing. Drop it from the text and
+   log it: it often means the prompt is too long or the model is confusing sources.
+2. **Sentences without a citation.** A factual sentence with no marker may come from the model's own memory. Decide
+   per application whether to flag it, remove it, or accept it (a closing "Let me know if you need more help" doesn't
+   need a source).
+3. **Sources never cited.** Not an error, but useful in aggregate: if the third chunk is almost never cited, you
+   can probably retrieve fewer chunks.
+
+```python title="Parsing and checking markers"
+MARKER = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")  # [1], [2, 3]; [1][2] is two markers
+SENTENCE = re.compile(r"[^.!?]+(?:[.!?]+|$)(?:\s*\[\d+(?:\s*,\s*\d+)*\])*")
+
+
+def marker_numbers(text: str) -> list[int]:
+    return [int(n) for group in MARKER.findall(text) for n in group.split(",")]
+
+
+def check_markers(answer: str, chunks: list[dict]) -> dict:
+    sentences = [s.strip() for s in SENTENCE.findall(answer) if s.strip()]
+    cited = marker_numbers(answer)
+    valid = range(1, len(chunks) + 1)
+    return {
+        "unknown": sorted({n for n in cited if n not in valid}),
+        "uncited": [s for s in sentences if not MARKER.search(s) and s != NOT_FOUND],
+        "unused": [n for n in valid if n not in cited],
+    }
+```
+
+The sentence splitter is deliberately simple. It treats every `.`, `!` and `?` as the end of a sentence, so
+"e.g." or "v2.1" will split early. For checking citations that is usually good enough. Swap in a proper sentence
+tokenizer if your documents are full of abbreviations.
+
+### Rendering for the user
+
+Before display, renumber the citations in the order they first appear, so the reader sees `[1]`, `[2]`, `[3]` and
+not `[3]`, `[1]`, `[4]`. Then list only the sources that were actually cited, each with a link:
+
+```text
+Tents that have been used outdoors can't be returned [1]. You can bring a used tent in
+for a free repair if you bought it less than two years ago [2].
+
+Sources:
+[1] Returns policy, Used gear: https://larkspur.example/help/returns#used-gear
+[2] Repairs, Warranty: https://larkspur.example/help/repairs#warranty
+```
+
+Linking to a section anchor rather than the top of a long page saves the reader a search. This is one reason the
+indexing chapter stored a section and URL with every chunk: you need them now.
+
+## Structured citations
+
+For answers where every claim must be traceable (policy, legal, medical, finance), ask for structured output
+instead of free text. Each claim carries its source IDs and a short quote copied from the source:
+
+```python title="A schema for cited claims"
+from pydantic import BaseModel, Field
+
+
+class Claim(BaseModel):
+    text: str = Field(description="One sentence of the answer.")
+    source_ids: list[int] = Field(description="Ids of the sources that support this sentence.")
+    quote: str = Field(description="Passage copied word for word from the first cited source.")
+
+
+class CitedAnswer(BaseModel):
+    claims: list[Claim]
+```
+
+With the OpenAI SDK, `responses.parse` takes the Pydantic class as `text_format` and returns the parsed object in
+`output_parsed` (see OpenAI's [Structured Outputs guide](https://developers.openai.com/api/docs/guides/structured-outputs)):
+
+```python
+response = client.responses.parse(
+    model=MODEL, instructions=STRUCTURED_INSTRUCTIONS, input=user_message, text_format=CitedAnswer
+)
+answer: CitedAnswer = response.output_parsed
+```
+
+The quote is what makes this approach worth the extra tokens. Your code can check that the quote really appears in
+the cited chunk. A model that invents a claim usually has to invent the quote too, and an invented quote fails a
+plain substring check:
+
+```python title="Verifying quotes"
+def normalize(text: str) -> str:
+    return " ".join(text.lower().split()).strip(" .")
+
+
+def quote_is_real(quote: str, chunk_text: str) -> bool:
+    return normalize(quote) in normalize(chunk_text)
+```
+
+Normalizing case and whitespace avoids false alarms from line breaks and capital letters, while still catching
+paraphrases dressed up as quotes.
+
+## Native citations
+
+Some APIs can do the citation work for you. With the Claude API, for example, you pass each chunk as a
+[search result content block](https://platform.claude.com/docs/en/build-with-claude/search-results) with citations
+enabled. The text blocks in the response then carry citation objects that give the cited source, its title and the
+exact cited text, so you don't parse anything:
+
+```python title="Native citations with the Claude API"
+import anthropic
+
+client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY from the environment
+results = [
+    {
+        "type": "search_result",
+        "source": chunk["url"],
+        "title": f"{chunk['title']}, {chunk['section']}",
+        "content": [{"type": "text", "text": chunk["text"]}],
+        "citations": {"enabled": True},
+    }
+    for chunk in chunks
+]
+response = client.messages.create(
+    model="claude-opus-5-5",
+    max_tokens=1024,
+    messages=[{"role": "user", "content": [*results, {"type": "text", "text": question}]}],
+)
+for block in response.content:
+    if block.type == "text":
+        print(block.text, end="")
+        for citation in block.citations or []:
+            print(f" [{citation.title}]", end="")
+```
+
+The source string can be any stable identifier, such as a URL or your own chunk ID. Citations cover whole text
+blocks, so if you want finer-grained citations, split a chunk's content into several text blocks (one per
+paragraph, say).
+
+## What a valid citation doesn't prove
+
+All the checks above are structural: the number exists, the quote is real. None of them proves that the source
+actually **supports** the sentence. A model can cite the right chunk for a claim it got wrong, for example by
+reading "two years" in the repairs chunk and writing "three years".
+
+:::caution[Citations make wrong answers look more trustworthy]
+Users trust an answer more when it has citations, and most never click them. Treat structural checks as the
+minimum, sample real answers regularly and read the cited sources, and use the automated faithfulness checks from
+Part 4 for anything high-stakes.
+:::
+
+## Run the example
+
+The example runs the parsing, checks and rendering on two stored answers that contain deliberate mistakes, so you
+can see every check fire without an API key or an embedding-model download. Add `--live` to retrieve with Chroma
+and ask a real model.
+
+<Steps>
+
+1. Install the pinned dependencies (once):
+
+   ```bash
+   pip install -r examples/requirements.txt
+   ```
+
+2. Run the inline-marker checks on the stored answer:
+
+   ```bash
+   python examples/02-pipeline/citations.py
+   ```
+
+3. Run the structured version, which checks quotes:
+
+   ```bash
+   python examples/02-pipeline/citations.py --structured
+   ```
+
+4. Try it with a real model:
+
+   ```bash
+   export OPENAI_API_KEY=...
+   python examples/02-pipeline/citations.py --live "Do you repair used tents?"
+   python examples/02-pipeline/citations.py --live --structured "Do you repair used tents?"
+   ```
+
+</Steps>
+
+<Code code={demo} lang="python" title="examples/02-pipeline/citations.py" />
+
+### What to look for
+
+The stored marker answer has three planted problems, and the output reports each one:
+
+```text
+Checks:
+  citations to unknown sources: [5]
+  sentences without a citation: ['Repairs usually take about a week.']
+  retrieved but never cited:   [3]
+```
+
+The `[5]` is removed from what the user sees, and the rental chunk is left out of the source list because nothing
+cited it. The uncited sentence about repair times is exactly the kind of plausible detail a model adds from
+nowhere: none of the sources mention how long repairs take.
+
+In the structured run, the second claim's quote reads "Tents are repaired for free for the first two years". It
+sounds like the repairs chunk but isn't in it, so the quote check fails. With `--live`, run a few questions and see
+how often a real model trips the same checks.
+
+## Key takeaways
+
+- Let the model output only short source numbers. Keep the map from number to chunk, title and URL in your code,
+  and resolve it against the chunks sent in that request.
+- Inline `[n]` markers work with any model. Parse them and check for unknown numbers, uncited sentences and unused
+  sources before display.
+- Renumber citations in order of use and list only cited sources, linking to the section, not just the page.
+- For high-stakes answers, ask for structured claims with quotes and verify each quote against its source.
+- Native API citations remove the parsing step when your provider offers them.
+- A structurally valid citation doesn't prove the source supports the claim. Sample answers and add faithfulness
+  checks (Part 4).
