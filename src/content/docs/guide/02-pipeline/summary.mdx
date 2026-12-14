@@ -1,0 +1,159 @@
+---
+title: Part 2 summary
+description: A one-page recap of the RAG pipeline, with a diagram of every step from raw files to a checked, cited answer and a table of starting defaults.
+sidebar:
+  order: 9
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+Part 2 replaced each shortcut in the first app with a real pipeline step. This page puts those steps on one
+diagram, lists a sensible starting choice for each, and recaps what every chapter showed.
+
+## The pipeline
+
+The Part 1 diagram had two paths that meet at the vector store. Part 2 filled in the detail. The indexing path now
+cleans, splits and tracks documents so the index stays in sync. The query path now handles follow-ups, can decide
+not to answer, and checks the citations before the user sees them.
+
+```mermaid
+flowchart TB
+  subgraph Indexing["Indexing path (when documents change)"]
+    direction LR
+    F[Files: PDF, HTML,<br/>Markdown, text] --> L[Load and clean<br/>text + metadata]
+    L --> C[Chunk<br/>recursive by default]
+    C --> H{Content hash<br/>changed?}
+    H -->|no| K[Skip]
+    H -->|yes| E1[Embed chunks<br/>document mode]
+    E1 --> V[(Vector store<br/>stable IDs, text,<br/>vectors, metadata)]
+  end
+
+  subgraph Query["Query path (every message)"]
+    direction LR
+    M[User message] --> W[Rewrite follow-up<br/>into standalone question]
+    W --> E2[Embed question<br/>query mode]
+    E2 --> R[Retrieve<br/>top-k, filters, MMR]
+    R --> T{Anything within<br/>the threshold?}
+    T -->|no| NF[Reply: not found]
+    T -->|yes| P[Build prompt<br/>rules, numbered sources,<br/>history, question]
+    P --> G[Generate answer]
+    G --> X[Check citations<br/>render source links]
+  end
+
+  V -. searched by .-> R
+```
+
+## Where to start for each step
+
+Every step has a default that works well enough for a first version. Change it when a test on your own documents
+says you should, not before.
+
+| Step | Start with | Change it when | Chapter |
+| --- | --- | --- | --- |
+| Loading | One loader per format, all producing text plus metadata | Tables, scans or complex layouts come out garbled | [Loading documents](/practical-rag-guide/guide/02-pipeline/loading-documents/) |
+| Chunking | Recursive splitting on headings, paragraphs and sentences, about a paragraph or two per chunk | Documents have no structure (try semantic), or records are already small (don't split) | [Chunking strategies](/practical-rag-guide/guide/02-pipeline/chunking/) |
+| Embedding model | Whatever is easiest to run, used with its query and document modes | You have a test set and a candidate that scores better on it | [Choosing an embedding model](/practical-rag-guide/guide/02-pipeline/choosing-an-embedding-model/) |
+| Indexing | Stable IDs, source metadata, content hashes for incremental updates | You need new filter fields (add them from the start if you can) | [Indexing into a vector store](/practical-rag-guide/guide/02-pipeline/indexing/) |
+| Retrieval | Top-k with *k* around 3 to 5 | Off-topic questions get answers (add a threshold) or results repeat (add MMR) | [Retrieval basics](/practical-rag-guide/guide/02-pipeline/retrieval-basics/) |
+| Prompt | The strict template: sources only, fixed "not found" phrase, citations | Your use case allows labelled general knowledge, or sources are long and dense | [Prompting with retrieved context](/practical-rag-guide/guide/02-pipeline/prompting-with-context/) |
+| Citations | Inline `[n]` markers, parsed and checked in code | Every claim must be verified (structured claims with quotes) | [Answers with citations](/practical-rag-guide/guide/02-pipeline/citations/) |
+| Conversation | Rewrite follow-ups, keep your own trimmed history without sources | Long sessions keep referring back (add a running summary) | [Conversational RAG](/practical-rag-guide/guide/02-pipeline/conversational-rag/) |
+
+## What each chapter showed
+
+**[Loading documents](/practical-rag-guide/guide/02-pipeline/loading-documents/).** Every source becomes the same
+shape: clean text plus metadata. PDFs need page handling and header removal, HTML needs its page chrome stripped,
+and no file's encoding can be trusted.
+
+**[Chunking strategies](/practical-rag-guide/guide/02-pipeline/chunking/).** A chunk should be about one thing and
+make sense on its own. Recursive splitting follows the document's structure and is the best default. Semantic
+splitting follows changes in meaning when there's no structure.
+
+**[Choosing an embedding model](/practical-rag-guide/guide/02-pipeline/choosing-an-embedding-model/).** The model
+caps retrieval quality and is expensive to change, because changing it means re-embedding everything. Shortlist
+from benchmarks, decide with a hit-rate test on your own questions, and use the model's query and document modes.
+
+**[Indexing into a vector store](/practical-rag-guide/guide/02-pipeline/indexing/).** Each record is an ID, text,
+vector and metadata. IDs built from stable things plus content hashes let you update only what changed and remove
+what was deleted.
+
+**[Retrieval basics](/practical-rag-guide/guide/02-pipeline/retrieval-basics/).** *k* trades missing the answer
+against flooding the prompt. A calibrated threshold lets the system return nothing. MMR stops near-duplicates from
+filling every slot.
+
+**[Prompting with retrieved context](/practical-rag-guide/guide/02-pipeline/prompting-with-context/).** A RAG prompt
+has four parts: role, rules, sources and question. Labelled, escaped sources go before the question, and every rule
+says what to do instead, not only what to avoid.
+
+**[Answers with citations](/practical-rag-guide/guide/02-pipeline/citations/).** The model outputs only source
+numbers, and code maps them to chunks and links. Check for unknown numbers and uncited sentences, verify quotes for
+high-stakes answers, and remember that a valid citation can still point at a source that doesn't support the claim.
+
+**[Conversational RAG](/practical-rag-guide/guide/02-pipeline/conversational-rag/).** Follow-ups can't be retrieved
+on their own, so rewrite them into standalone questions first. Store history without sources or citation markers,
+and trim it before every call.
+
+## Terms introduced in Part 2
+
+| Term | Meaning |
+| --- | --- |
+| Chunk | A piece of a document that is embedded, stored and retrieved as one unit |
+| Overlap | Text repeated at the end of one chunk and the start of the next |
+| Recursive chunking | Splitting on the largest boundary that fits (heading, then paragraph, then sentence) |
+| Semantic chunking | Splitting where the meaning of consecutive sentences changes, measured with embeddings |
+| Content hash | A fingerprint of a document's text, used to detect changes when re-indexing |
+| Top-k | Returning the *k* closest chunks to the question |
+| Distance threshold | A cut-off that drops chunks too far from the question, so retrieval can return nothing |
+| MMR | Maximal marginal relevance: picks results that are relevant to the question but not too similar to each other |
+| Instructions | The fixed part of a prompt (also called the system prompt) that sets rules for every turn |
+| Citation marker | A short source reference like `[1]` in the answer, mapped to a chunk by code |
+| Standalone question | A follow-up rewritten so that it makes sense without the conversation |
+
+## Check yourself
+
+Try to answer these before moving on. Each one links back to the page that covers it.
+
+1. A PDF's running header ends up in every chunk. Why does that hurt retrieval, and where do you fix it?
+   ([Loading documents](/practical-rag-guide/guide/02-pipeline/loading-documents/#cleaning-that-applies-to-every-format))
+2. Your documents are support tickets of two or three sentences each. How should you chunk them?
+   ([How to choose](/practical-rag-guide/guide/02-pipeline/chunking/#how-to-choose))
+3. You changed one paragraph in one document. What should the indexer re-embed?
+   ([Keeping the index in sync](/practical-rag-guide/guide/02-pipeline/indexing/#keeping-the-index-in-sync))
+4. Why can't top-k on its own ever say "I don't know"?
+   ([Similarity thresholds](/practical-rag-guide/guide/02-pipeline/retrieval-basics/#similarity-thresholds-when-to-return-nothing))
+5. Why should the model output `[2]` rather than the source's URL?
+   ([Why the model shouldn't write the links](/practical-rag-guide/guide/02-pipeline/citations/#why-the-model-shouldnt-write-the-links))
+6. A user asks "And how long would that be?". What does retrieval search for?
+   ([Why follow-ups break retrieval](/practical-rag-guide/guide/02-pipeline/conversational-rag/#why-follow-ups-break-retrieval))
+
+## Where Part 3 goes next
+
+The pipeline from Part 2 answers most questions well. Part 3 is about the ones it still misses: questions worded
+differently from the documents, exact terms that embeddings blur, answers spread across several places, and
+documents too long to chunk well.
+
+<CardGrid>
+  <Card title="Better queries" icon="pencil">
+    Rewriting, expanding and HyDE: changing what you search for so it matches how the documents are written.
+  </Card>
+  <Card title="Better ranking" icon="list-format">
+    Hybrid keyword and vector search, then reranking with cross-encoders to put the best chunks first.
+  </Card>
+  <Card title="Better structure" icon="document">
+    Metadata filters, small-to-big retrieval and hierarchical indexes for long documents.
+  </Card>
+  <Card title="Better orchestration" icon="random">
+    Routing across several indexes, ordering context, and multi-step retrieval.
+  </Card>
+</CardGrid>
+
+## Key takeaways
+
+- The indexing path loads, cleans, chunks, embeds and stores documents, and keeps the index in sync with hashes and
+  stable IDs.
+- The query path rewrites follow-ups, retrieves with a threshold, builds a grounded prompt, and checks citations
+  before display.
+- Every step has a reasonable default. Start there, and change a step only when a test on your own data shows a
+  better option.
+- Two habits run through the whole part: keep metadata on everything, and give the system a way to say "I don't
+  know".
