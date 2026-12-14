@@ -30,3 +30,5 @@ pydantic==2.14.4
 
 # 02-pipeline/conversational_rag.py uses chromadb and openai (pinned above); its offline mode
 # needs only the standard library.
+
+# 03-advanced/query_transforms.py uses chromadb, numpy and openai (pinned above).

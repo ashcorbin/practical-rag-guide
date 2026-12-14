@@ -1,0 +1,237 @@
+---
+title: Query rewriting, expansion and HyDE
+description: Three ways to change what you search for, so that a question written in a user's words finds chunks written in your documents' words.
+sidebar:
+  order: 1
+---
+
+import { Code, Steps } from '@astrojs/starlight/components';
+import demo from '../../../../../examples/03-advanced/query_transforms.py?raw';
+
+Part 2 searched with the user's question exactly as they typed it. This chapter changes the search input instead:
+a model rewrites the question, expands it into several queries, or writes a hypothetical answer to search with.
+Each technique costs one extra model call and fixes a different kind of miss.
+
+## Why the question isn't always the best query
+
+Retrieval compares the question with chunks. Three gaps between them cause most misses:
+
+- **Different words.** The user writes "the inside of my tent is soaking wet". The help page says "condensation
+  collects on the inner side of the flysheet". Embeddings capture meaning, not just shared words, so they close part
+  of this gap, but not all of it, especially for domain terms the embedding model rarely saw.
+- **Different shapes.** A question is short and asks something. A chunk is longer and states something. Even with
+  the same topic, a question and its answer don't always land close together in vector space.
+- **Several needs in one question.** "Is the Ridge 2 warmer than the Ridge 3, and can I rent one?" needs two
+  different chunks. One vector for the whole question sits somewhere between them and may find neither.
+
+The [conversational RAG chapter](/practical-rag-guide/guide/02-pipeline/conversational-rag/) already rewrote
+follow-ups so they could stand alone. The techniques here go further: they change the query even when the question
+is perfectly clear.
+
+## Three techniques at a glance
+
+```mermaid
+flowchart LR
+  Q[User question] --> RW[Rewrite:<br/>one better query]
+  Q --> EX[Expand:<br/>several queries]
+  Q --> HY[HyDE:<br/>write a hypothetical answer]
+  RW --> S1[Search once]
+  EX --> S2[Search each query]
+  S2 --> F[Fuse rankings<br/>with RRF]
+  HY --> S3[Search with the<br/>answer's embedding]
+  S1 --> C[Chunks for the prompt]
+  F --> C
+  S3 --> C
+```
+
+| Technique | What changes | Extra cost per question | Helps most with | Main risk |
+| --- | --- | --- | --- | --- |
+| **Rewriting** | One cleaner query in the documents' vocabulary | 1 short model call | Vague, chatty or misspelled questions | The rewrite drops or changes a detail |
+| **Multi-query expansion** | Several queries, results fused | 1 model call, several searches | Ambiguous questions and multi-part questions | More latency; noisy queries pull in off-topic chunks |
+| **HyDE** | Search with a made-up answer instead of the question | 1 longer model call | Short questions over long, formal documents | The made-up answer points at the wrong topic |
+
+## Query rewriting
+
+Rewriting asks a model for one better search query. The prompt should push the query towards the words your
+documents use, and forbid changing what was asked:
+
+```text title="Rewrite prompt"
+Rewrite this customer question as a search query for an outdoor shop's help
+centre. Use the terms a help article would use. Keep every detail the customer gave.
+Reply with the query only.
+
+Question: {question}
+```
+
+Two additions make rewrites noticeably better in practice:
+
+- **Give the model your vocabulary.** A short glossary in the prompt ("flysheet = outer tent layer, DWR = water
+  repellent coating") lets it translate user words into document words it couldn't otherwise guess.
+- **Fix only what needs fixing.** Spelling, abbreviations and filler ("hi, quick question…") are safe to change.
+  Product names, numbers, dates and negations ("*without* a receipt") must survive untouched. Check for them in your
+  test set.
+
+:::caution[Keep the original question]
+Use the rewrite for retrieval only. The answer prompt should still contain the user's own words, so the model
+answers what was actually asked, not the rewrite's version of it.
+:::
+
+## Multi-query expansion
+
+Expansion asks for several different queries, searches with each, and merges the results. Different wordings find
+different chunks, so the merged list covers more ground than any single query.
+
+```text title="Expansion prompt"
+Write 4 different search queries that could find help articles answering this
+customer question. Vary the wording: one close to the original, one using technical terms,
+one about how to fix the problem, one about what might cause it. One query per line,
+no numbering.
+
+Question: {question}
+```
+
+Asking for queries that differ *on purpose* matters. Without that instruction, models tend to return four
+near-identical paraphrases that find the same chunks four times.
+
+### Merging results with reciprocal rank fusion
+
+Each query returns its own ranked list, and the scores can't be compared directly across lists. **Reciprocal rank
+fusion** (RRF) ignores the scores and uses only positions: a chunk at rank *r* in a list gets 1 / (*k* + *r*), and
+its points from all lists are added up. *k* is a constant, usually 60, that stops the top rank of a single list from
+dominating. The method comes from
+[Cormack, Clarke and Büttcher (2009)](https://research.google/pubs/pub36196/), and it's the same fusion step
+you'll meet again for hybrid search.
+
+```python title="Reciprocal rank fusion"
+def reciprocal_rank_fusion(rankings: list[list[str]], k: int = 60) -> list[str]:
+    scores: dict[str, float] = {}
+    for ranking in rankings:
+        for rank, chunk_id in enumerate(ranking, start=1):
+            scores[chunk_id] = scores.get(chunk_id, 0.0) + 1.0 / (k + rank)
+    return sorted(scores, key=scores.get, reverse=True)
+```
+
+A chunk that ranks fairly high for most queries beats one that ranks first for a single query. That's what you
+want: agreement across wordings is good evidence of relevance.
+
+### Decomposition: one query per sub-question
+
+For questions with several parts, a variant of expansion asks the model to split the question into sub-questions
+("How warm is the Ridge 2?", "How warm is the Ridge 3?", "Can I rent a Ridge tent?") and retrieves for each one
+separately. Instead of fusing everything into one list, keep the top chunks from **each** sub-question, so no part
+of the question is left without sources. Part 3's chapter on multi-step retrieval takes this further, with
+sub-questions that depend on earlier answers.
+
+## HyDE: search with a hypothetical answer
+
+**HyDE** (Hypothetical Document Embeddings) was introduced by
+[Gao, Ma, Lin and Callan](https://arxiv.org/abs/2212.10496). Instead of embedding the question, you ask a model to
+*write an answer* as if it were a passage from your documents, then embed that and search with it. The idea is
+that a passage is more similar to other passages than a question is: it has the same shape, length and
+vocabulary as the chunks you're looking for.
+
+```text title="HyDE prompt"
+Write a short paragraph (3 sentences) from an outdoor shop's help centre that
+answers this question. Write it as the help article would, even if you are unsure of details.
+
+Question: {question}
+```
+
+The hypothetical answer may be wrong, and that's acceptable: it's only used to find real chunks and is never shown
+to the user. The paper's authors make the same point, arguing that the embedding keeps the overall topic and drops
+the made-up details. What matters is that it's wrong in the *right neighbourhood*.
+
+That's also where HyDE fails. If the model misreads the question or knows nothing about your domain, the
+hypothetical answer describes the wrong topic and retrieval follows it confidently. Two habits limit the damage:
+
+- **Combine it with the question.** Average the question's vector and the hypothetical answer's vector, or search
+  with both and fuse the results with RRF. If the hypothetical answer drifts, the question pulls the search back.
+- **Skip it for lookups.** Order numbers, product codes and exact error messages need exact matches. A
+  hypothetical paragraph around "ORD-48213" only dilutes it. Part 3's hybrid search chapter handles these.
+
+:::note[Check whether your embedding model still needs it]
+Many current embedding models are trained with separate query and document modes, which narrows the
+question-versus-passage gap that HyDE was designed to bridge (see
+[choosing an embedding model](/practical-rag-guide/guide/02-pipeline/choosing-an-embedding-model/)). With such a
+model, HyDE may add less. Measure it on your own questions before paying for the extra call.
+:::
+
+## Cost, latency and when to use which
+
+Every technique adds a model call before retrieval can start, and the user waits for it. Some ways to keep that
+small:
+
+- Use a **small, fast model** for transformations. Rewriting and expansion are easy tasks.
+- **Run calls in parallel** when you use more than one technique. The rewrite, the expansions and the hypothetical
+  answer don't depend on each other.
+- **Cache transformations** for repeated questions. Popular questions repeat more often than you'd expect.
+- **Skip the step when it can't help**: very short lookups, exact identifiers, and questions whose original
+  search already returns a close match (a distance well under your threshold).
+
+| Situation | Start with |
+| --- | --- |
+| Users write casually, with typos or chat filler | Rewriting, with a glossary of your terms |
+| Questions are ambiguous or could be read several ways | Multi-query expansion with RRF |
+| Questions have several distinct parts | Decomposition into sub-questions, top chunks from each |
+| Short questions over long, formal documents (manuals, policies, papers) | HyDE, combined with the question |
+| Exact identifiers, codes, error messages | None of these: hybrid search (later in Part 3) |
+
+Whichever you choose, compare it against the plain question on a test set. Transformations can make retrieval
+worse as well as better, and only measurement tells you which (Part 4 shows how).
+
+## Run the example
+
+The example indexes ten help-centre chunks written in the shop's vocabulary and asks a question in a customer's
+words: "Why is the inside of my tent soaking wet in the morning when it didn't even rain?". It then searches five
+ways and prints where the chunk that answers it (`condensation`) ranks each time, next to the extra cost of each
+method.
+
+The rewrites and the hypothetical answer for the default question are stored in the script, so the first run
+needs no API key, only the local embedding model that Chroma downloads. With `--live`, a model generates them for
+any question.
+
+<Steps>
+
+1. Run with the stored transformations:
+
+   ```bash
+   python examples/03-advanced/query_transforms.py
+   ```
+
+2. Generate transformations with a model, for the default question or your own:
+
+   ```bash
+   export OPENAI_API_KEY=...
+   python examples/03-advanced/query_transforms.py --live
+   python examples/03-advanced/query_transforms.py --live "My sleeping mat is flat every morning"
+   ```
+
+</Steps>
+
+<Code code={demo} lang="python" title="examples/03-advanced/query_transforms.py" />
+
+### What to look for
+
+Exact ranks depend on the embedding model, so read the output by comparing the five lines with each other:
+
+- **Original question.** Note where `condensation` lands. Chunks that share the question's surface words, like
+  `seam-sealing` (water and rain) or `pitching`, often rank close to it.
+- **Rewritten query and HyDE.** Both introduce words the help page uses, such as moisture, flysheet and
+  ventilation. If `condensation` moves up, vocabulary was the problem.
+- **Multi-query + RRF.** Look at the whole top three, not just the first place. Fusion tends to keep the chunk
+  that most queries agree on, and can surface a useful second chunk.
+- **Your own questions.** With `--live`, try a lookup such as "returns ORD-48213" and watch HyDE invent a paragraph
+  around it. That's the case where you should skip it.
+
+## Key takeaways
+
+- Users and documents use different words and shapes of text. Changing the query, not just the index, can close
+  that gap.
+- Rewriting produces one query in your documents' vocabulary. Give it a glossary, keep details and negations, and
+  answer with the user's original words.
+- Multi-query expansion searches several deliberately different queries and merges them with reciprocal rank
+  fusion, which uses ranks, not scores.
+- HyDE searches with a hypothetical answer. It suits short questions over long, formal documents. Combine it with
+  the question and skip it for exact lookups.
+- Each technique adds a model call and latency. Use a small model, run calls in parallel, cache, and keep a
+  technique only if it beats the plain question on your test set.
