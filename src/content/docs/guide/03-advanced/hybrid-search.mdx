@@ -107,8 +107,8 @@ Four things limit the damage:
   language, give vectors more. If most are lookups, give BM25 more.
 - **Fuse more candidates than you need.** Take 20 to 50 from each search and cut after fusing, so a chunk that's
   decent in both lists can rise.
-- **Rerank afterwards.** A reranking model reads each candidate next to the question and can push accidental matches
-  back down. That's the next chapter.
+- **Rerank afterwards.** A [reranking model](/practical-rag-guide/guide/03-advanced/reranking/) reads each candidate next
+  to the question and can push accidental matches back down.
 
 :::caution[Check the fusion constant in your database]
 The *k* in RRF (not the *k* in top-k) controls how much the first places dominate. With 60, rank 1 and rank 5 score almost
