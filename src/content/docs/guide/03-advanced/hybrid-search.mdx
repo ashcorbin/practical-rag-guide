@@ -228,7 +228,7 @@ that add BM25 to PostgreSQL exist if you need it.
 | Internal jargon and abbreviations | Use hybrid: the embedding model doesn't know your terms |
 | Questions in another language than the documents | Vectors only, or translate the query for the BM25 half |
 | Purely conversational questions over prose | Test it. Vectors alone may do as well, with less to maintain |
-| Every question contains a known ID | Skip ranking: extract the ID and filter on it (see the metadata filtering chapter) |
+| Every question contains a known ID | Skip ranking: extract the ID and filter on it (see [metadata filtering](/practical-rag-guide/guide/03-advanced/metadata-filtering/)) |
 
 Before and after adding it, look at your test questions in two groups, lookups and descriptions. An average over
 both can hide that one group improved while the other got worse.

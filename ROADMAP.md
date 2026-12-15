@@ -31,8 +31,8 @@ Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples
 ## Part 3: Advanced retrieval (`guide/03-advanced`)
 - [x] Query rewriting, expansion and HyDE (with example) (#18)
 - [x] Hybrid search: keyword (BM25) plus vector (with example) (#19)
-- [x] Reranking with cross-encoders (with example)
-- [ ] Metadata filtering and self-querying retrieval (with example)
+- [x] Reranking with cross-encoders (with example) (#20)
+- [x] Metadata filtering and self-querying retrieval (with example)
 - [ ] Small-to-big retrieval: sentence window and parent documents (with example)
 - [ ] Summary and hierarchical indexes for long documents
 - [ ] Query routing across multiple indexes (with example)

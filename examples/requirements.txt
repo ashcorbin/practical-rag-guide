@@ -40,3 +40,5 @@ bm25s==0.3.17
 # 03-advanced/rerank.py uses chromadb and sentence-transformers (pinned above).
 # Optional: the hosted reranker shown on the reranking page.
 cohere==7.3.2
+
+# 03-advanced/self_query.py uses chromadb, openai and pydantic (pinned above).
