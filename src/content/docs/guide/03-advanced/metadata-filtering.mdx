@@ -1,0 +1,235 @@
+---
+title: Metadata filtering and self-querying
+description: Use hard conditions such as price, date and access rights in retrieval, and let a model turn a question into a checked filter instead of hoping embeddings understand "under 400 euros".
+sidebar:
+  order: 4
+---
+
+import { Code, Steps } from '@astrojs/starlight/components';
+import demo from '../../../../../examples/03-advanced/self_query.py?raw';
+
+"Under 400 euros", "updated this year" and "only what I'm allowed to see" aren't about similarity. They're either true
+or false for a chunk. This chapter uses metadata to enforce such conditions, and then lets a model pick the conditions
+out of a question, which is known as *self-querying*.
+
+## Why similarity can't do this
+
+Ask a vector index for "a tent under 400 euros" and you get chunks about tents and prices. The embedding has no number
+line inside it: 379 and 649 look like similar pieces of text, and "under" barely changes the vector. The same goes for
+dates, versions and negations.
+
+A **metadata filter** is a rule the database applies together with the vector search. Records that fail it can't appear,
+no matter how similar they are. Split each question into two kinds of requirement:
+
+| Part of the question | Kind | Handled by |
+| --- | --- | --- |
+| "a light tent" | Soft: more or less true | Vector or hybrid search |
+| "under 400 euros", "for three people" | Hard: true or false | Filter |
+| "from the 2026 handbook" | Hard | Filter |
+| (what this user may read) | Hard, and never mentioned | Filter added by your code |
+
+## Filters in practice
+
+In Chroma, a filter is the `where` argument of a query:
+
+```python title="A filter with two conditions (chromadb 1.5.9)"
+collection.query(
+    query_texts=["light three-person tent"],
+    n_results=3,
+    where={"$and": [
+        {"category": "tent"},
+        {"price_eur": {"$lte": 400}},
+    ]},
+)
+```
+
+The [available operators](https://docs.trychroma.com/docs/querying-collections/metadata-filtering) cover equality,
+comparison, lists (`$in`, `$nin`), arrays (`$contains`) and the combinations `$and` and `$or`. Other databases have the
+same ideas with a different syntax. Some details of Chroma 1.5.9 cause most of the early errors:
+
+- **Several conditions need `$and`.** `{"category": "tent", "in_stock": True}` is rejected. So is an `$and` with
+  only one condition in it, and an empty `{}`. Pass `None` for "no filter".
+- **Ranges need numbers.** `$gt`, `$gte`, `$lt` and `$lte` don't accept strings, not even dates like
+  `"2026-01-15"`. Store dates as numbers: `20260115` sorts correctly and stays readable.
+- **Missing fields behave differently per operator.** A record without `price_eur` never matches
+  `{"$lte": 400}`, but it *does* match `{"$ne": 400}`. Give every record every field you filter on where you can.
+
+### Good filter fields
+
+Filters are only as good as the metadata behind them.
+
+- **Few, fixed values.** "Sleeping bag", "sleeping-bags" and "Bags" are three categories to a database. Normalize values
+  when you index.
+- **The right type.** Numbers as numbers, yes/no as booleans.
+- **Known at indexing time.** Take values from the source system, the file path or the document itself. A model can also
+  extract them, but then check a sample, because a wrong label hides a document completely.
+- **Copied onto every chunk.** A filter sees chunks, not documents. Each chunk needs its document's fields.
+
+### When a filter hurts the search
+
+Vector indexes are built for "find the nearest", not "find the nearest *that also*…". How the two are combined matters:
+
+- **Post-filtering** searches first and then removes what doesn't match. If you fetch 40 candidates and 10% of records
+  pass the filter, about 4 are left on average, even when plenty of good matches exist further down.
+- **Pre-filtering** works out which records are allowed first and searches only those. You get the full number of
+  results if there are enough matches.
+
+Find out which one your database does. [Weaviate](https://docs.weaviate.io/weaviate/concepts/filtering), for example,
+describes its approach as pre-filtering. pgvector with an HNSW index
+[applies the filter after the index scan](https://docs.pgedge.com/pgvector/v0-8-5/filtering/), and offers iterative
+scans, partial indexes and partitioning for selective filters.
+
+A quick test: run a query with a filter that only a few records pass, and check that you get all of them.
+
+## Self-querying: filters from the question
+
+With a search form, the user sets the filters. In a chat, they're hidden in the sentence. Self-querying uses a model
+call to pull them out before searching.
+
+```mermaid
+flowchart TB
+  Q["I need a light tent for three,<br/>under 400 euros"] --> M[Model fills in a<br/>fixed schema]
+  M --> T["Search text:<br/>light three-person tent"]
+  M --> F["Conditions: category = tent,<br/>people ≥ 3, price ≤ 400"]
+  F --> V{Valid?}
+  V -->|no| X[Ignore that condition]
+  V -->|yes| W[Build the filter in code]
+  A[Access rule from<br/>the user's session] --> W
+  T --> S[Filtered search]
+  W --> S
+  S --> R{Any results?}
+  R -->|yes| C[Chunks for the prompt]
+  R -->|no| L[Drop one condition,<br/>and say so]
+  L --> S
+```
+
+### Let the model fill in a form, not write a query
+
+You could ask a model to write the `where` clause itself. Don't: it can invent fields, get the syntax wrong, or
+produce a filter you never meant to allow. Give it a small **schema** instead, and build the filter in your own code:
+
+```python title="The only things the model may ask for"
+class ProductQuery(BaseModel):
+    search_text: str
+    category: Literal["tent", "sleeping bag", "stove"] | None
+    min_price_eur: float | None
+    max_price_eur: float | None
+    min_people: int | None
+    in_stock_only: bool
+```
+
+This uses [structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs), which make the model's
+reply follow the schema. Every field is required there, so "not mentioned" is expressed as `None`. The `Literal`
+type limits the category to values that exist in your index.
+
+The schema guarantees the *shape* of the reply, not that it's *right*. Three rules in the prompt prevent most mistakes:
+
+- **Only stated conditions.** "Set a filter only when the customer states that condition." Models like to be
+  helpful and will add a price range to "cheap".
+- **When unsure, leave it out.** A missing filter gives a slightly worse ranking. A wrong one hides the answer.
+- **Soft words stay in the search text.** "Light", "warm" and "cheap" are for the similarity search.
+
+For relative dates such as "last month", put today's date in the prompt, or have the model return the expression and
+calculate the dates in code.
+
+### When nothing matches
+
+Filters can easily leave you with nothing, and an empty result is often the wrong answer. Someone who asks for a
+four-person tent at most 250 euros would like to hear about one for 349. So drop one condition at a time and search
+again, with three rules:
+
+- **Choose the order on purpose.** Which condition is most flexible is a business decision, not a model decision. The
+  example drops the price first and never drops the category.
+- **Say what you dropped.** Pass it to the answer prompt, so the reply can say "nothing under 250 euros is in stock, but
+  this one costs 349". Without that, the user believes the result fits.
+- **Never drop access rules.**
+
+## Access control belongs in code
+
+Filters are also how you stop people from retrieving documents they aren't allowed to read. This one must not depend on a
+model at all:
+
+- Take the user's groups or tenant from the **signed-in session**, never from the question or the conversation.
+- Add the condition in **one place** that every search goes through. In the example, `filtered_search` puts it into
+  every attempt, including the relaxed ones.
+- Keep it **out of the schema**. A model can't be talked into changing a field it doesn't have.
+- Filter **before** generation. Telling the model "don't mention staff notes" isn't access control: by then it has
+  already read them.
+
+:::caution[Missing metadata should mean "no access"]
+Use a positive condition, such as `{"audience": "public"}`, rather than `{"audience": {"$ne": "staff"}}`. With the
+second one, a chunk that was indexed without an `audience` field is visible to everyone.
+:::
+
+Part 4's security chapter covers the rest of this topic.
+
+## Run the example
+
+The example is a small product index with prices, sizes and stock as metadata, plus one internal staff note. It answers
+two questions, each with a plain vector search and with a self-query. The second one has no exact match on purpose.
+
+The model's output for both questions is stored in the script, so it runs without an API key. Chroma downloads a small
+embedding model the first time.
+
+<Steps>
+
+1. Run the stored questions:
+
+   ```bash
+   python examples/03-advanced/self_query.py
+   ```
+
+2. Let a model write the filters for your own question:
+
+   ```bash
+   export OPENAI_API_KEY=...
+   python examples/03-advanced/self_query.py --live "Something to cook on, at most 50 euros"
+   python examples/03-advanced/self_query.py --live "A cheap sleeping bag"
+   ```
+
+</Steps>
+
+<Code code={demo} lang="python" title="examples/03-advanced/self_query.py" />
+
+### What to look for
+
+Which products pass a filter is the same on every machine. The order within the results depends on the embedding model.
+
+- **First question.** The filtered results are always `ridge-3`, `basecamp-4` and `meadow-4`: the only public tents for
+  three or more people at 400 euros or less. Check whether the plain vector search lets in `alto-3` (649 euros) or
+  `ridge-2` (two people).
+- **Four people in a question about three.** `basecamp-4` passes because the filter says *at least* three. Whether that's
+  right depends on your users. Decisions like this are hidden in every filter.
+- **Second question.** Nothing fits all conditions. The example drops the maximum price and finds `basecamp-4`. The
+  other option, keeping the price and dropping "in stock", would find `meadow-4`, which is sold out.
+- **The staff note** never appears, although its text closely matches the first question. Change `access` to
+  `{"audience": "staff"}` to see it.
+- **"A cheap sleeping bag"** with `--live`: see whether the model leaves the price at `None` or makes one up.
+
+## When to use what
+
+| Situation | Approach |
+| --- | --- |
+| Conditions come from the app: tenant, language, product page | Fixed filter in code. No model needed |
+| The user picks from menus | Filter from the form |
+| Conditions are hidden in free text, over a few well-kept fields | Self-querying |
+| The question contains an ID with a fixed format | Find it with a regular expression and filter on it |
+| "How many tents cost under 400 euros?" | A database query. Retrieval returns examples, not counts |
+
+Self-querying adds a model call before the search. If you already rewrite the question for
+[conversation](/practical-rag-guide/guide/02-pipeline/conversational-rag/) or
+[better wording](/practical-rag-guide/guide/03-advanced/query-rewriting/), do both in one call by adding the fields to
+the same schema.
+
+To test it, write down the expected filter for 30 or so real questions and compare field by field. Pay most attention to
+filters that should have been empty.
+
+## Key takeaways
+
+- Use similarity for soft wishes and filters for hard conditions. Embeddings don't understand numbers, dates or limits.
+- Store filter fields with fixed values and the right types, and copy them onto every chunk.
+- Check how your database combines filters with vector search. Post-filtering can return too few results.
+- For self-querying, let a model fill in a small schema and build the filter in code. No filter is better than a wrong
+  one.
+- When nothing matches, drop conditions in an order you chose, and tell the user which.
+- Access rules come from the session, are added by code to every search, and are never dropped.
