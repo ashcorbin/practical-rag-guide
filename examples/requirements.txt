@@ -47,3 +47,5 @@ cohere==7.3.2
 # Optional: the framework versions shown on the small-to-big page.
 langchain-classic==1.1.0
 llama-index-core==0.14.26
+
+# 03-advanced/query_routing.py uses chromadb, numpy, openai and pydantic (pinned above).
