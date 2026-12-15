@@ -1,0 +1,207 @@
+---
+title: Query routing across multiple indexes
+description: Send each question to the source that can answer it, using rules, example questions or a model, and fall back to searching everything when you're not sure.
+sidebar:
+  order: 7
+---
+
+import { Code, Steps } from '@astrojs/starlight/components';
+import demo from '../../../../../examples/03-advanced/query_routing.py?raw';
+
+Sooner or later, one index isn't enough. Product data, help pages and live order status differ in structure, owner and
+update rhythm. A router looks at each question and decides where to search, and whether to search at all.
+
+## Do you need more than one index?
+
+Every extra index adds a decision that can go wrong, so start by asking whether you can avoid it. If the sources differ
+only in topic, put them in one index with a `source` field and use a
+[metadata filter](/practical-rag-guide/guide/03-advanced/metadata-filtering/) when you know what you're looking for.
+A search without the filter then simply covers everything.
+
+Separate destinations make sense when the sources really work differently:
+
+- **Different retrieval settings.** Source code, contracts and chat logs may need different chunking, embedding models
+  or search types.
+- **Different owners or strict separation.** For example, HR documents that must not share a system with public ones.
+- **Not a vector index at all.** "Where is my order?" needs an API call, and "How many tents did we sell in May?" needs a
+  database query. No amount of similarity search helps here.
+
+The last one is the most common reason for routing in practice.
+
+```mermaid
+flowchart TB
+  Q[Question] --> R{Router}
+  R -->|order number| O[Order system]
+  R -->|product facts| P[(Product index)]
+  R -->|shop policies| H[(Help index)]
+  R -->|needs both| B[Both indexes]
+  R -->|nothing fits| N[Say what the<br/>assistant can do]
+  R -->|not sure| B
+```
+
+Two of these arrows are easy to forget: *nothing fits* and *not sure*. They're different. "Nothing fits" is a decision,
+so you can skip the search. "Not sure" is the absence of one, so you search widely.
+
+## Three ways to route
+
+| | Rules | Example questions | Model |
+| --- | --- | --- | --- |
+| How it decides | Patterns, the page the user is on, a menu | Embedding similarity to sample questions | Reads descriptions of the routes |
+| Extra cost | None | One embedding, which you can reuse for the search | One model call |
+| Several routes at once | Possible | Poorly | Well |
+| Improving it | Add a rule | Add examples from your logs | Edit a description |
+| Typical failure | Doesn't cover enough cases | Confident about questions unlike any example | Slower, and sometimes picks too much |
+
+### Rules
+
+If a question contains an order number, you don't need a model to know what it's about. Rules are instant, free, and
+easy to test. Information from outside the text is even better: someone asking from the returns page is probably asking
+about returns.
+
+Keep rules to cases that are practically certain, and let them stay silent otherwise. A rule such as "contains the word
+*order*" looks useful until someone asks "In what order do I assemble the poles?".
+
+### Example questions
+
+Write or collect 10 to 20 typical questions per route and embed them once. A new question goes to the route with the
+closest example. Two thresholds turn that into an honest router:
+
+- **Minimum similarity:** is the question close to *any* example? If not, it may be off-topic, or a kind of question you
+  haven't seen.
+- **Minimum margin:** is the best route clearly ahead of the second best? If they're nearly equal, the question may
+  belong to both.
+
+If either check fails, the router says "not sure" instead of guessing. As with
+[distance thresholds](/practical-rag-guide/guide/02-pipeline/retrieval-basics/#similarity-thresholds-when-to-return-nothing),
+the right values depend on your embedding model, so set them from real questions.
+
+### A model
+
+A model gets a short description of each route and returns a choice. It handles unusual wording and questions that need
+several sources. Use a small, fast model with a fixed schema, so it can only name routes that exist:
+
+```python title="A list, because some questions need two sources"
+class Route(BaseModel):
+    destinations: list[Literal["products", "help", "orders"]]
+```
+
+The descriptions are what you'll be tuning. Good ones say what a source **contains**, and where the border to its
+neighbour is:
+
+- Weak: "*help*: help articles"
+- Better: "*help*: shop policies: returns, refunds, repairs, warranty, shipping. Not product features."
+
+Tell it what to do with questions that fit nowhere, and not to answer the question itself.
+
+## Combine them, and fail safely
+
+The three work best in sequence, from cheapest to most expensive. Each one either decides or passes the question on:
+
+<Steps>
+
+1. A **rule** matches: done, at no cost.
+2. An **example** is close enough and clearly ahead: done, for the price of one embedding.
+3. A **model** decides the rest.
+4. Nobody is sure: **search all indexes** and let ranking sort it out.
+
+</Steps>
+
+Step 4 matters because the two possible mistakes don't cost the same. Searching one index too many costs a few
+milliseconds and some irrelevant chunks. Searching the wrong one makes the right answer impossible to find, and the user
+is told "I couldn't find that", although it's in your documents. When in doubt, search more.
+
+If searching everything is fast enough and the results are good, you might not need a router for your indexes at all.
+Then use routing only for destinations you can't search, such as the order system.
+
+### Merging results from several indexes
+
+Distances from different indexes aren't comparable if the indexes use different embedding models, and even with the same
+model, one collection may score lower across the board. Two options that work:
+
+- **Take turns:** the best result of each index, then the second best of each. Every source gets a place. This is also
+  what [rank fusion](/practical-rag-guide/guide/03-advanced/hybrid-search/#merging-two-ranked-lists) gives you when the
+  lists have no chunks in common.
+- **Rerank:** collect candidates from all indexes and let a
+  [cross-encoder](/practical-rag-guide/guide/03-advanced/reranking/) score them together. This is the better choice when
+  one index has three good results and the other has none.
+
+For a question with two parts, search each index with *its* part of the question. "Is the Ridge 3 light, and can I return
+it if it's too heavy?" works better as two queries. See
+[decomposition](/practical-rag-guide/guide/03-advanced/query-rewriting/#decomposition-one-query-per-sub-question).
+
+:::caution[A route is not a permission]
+The router decides what's *useful*, not what's *allowed*. A user can word a question so that it's sent to the HR index or
+to someone else's order. Check permissions at the destination, with the identity from the signed-in session, as if the
+router didn't exist.
+:::
+
+## Run the example
+
+The example has two small indexes (products and help), plus an order lookup that isn't an index. Seven test questions
+each have the route a person would choose. The script prints the similarity per route, the decision, who made it, and
+what was found.
+
+<Steps>
+
+1. Run the test set with rules, examples and the fallback. No API key needed, but Chroma downloads a small embedding
+   model the first time:
+
+   ```bash
+   python examples/03-advanced/query_routing.py
+   ```
+
+2. Change how sure the similarity router has to be:
+
+   ```bash
+   python examples/03-advanced/query_routing.py --min-margin 0.15
+   python examples/03-advanced/query_routing.py --min-similarity 0.2 --min-margin 0
+   ```
+
+3. Let a model decide what the first two routers leave open:
+
+   ```bash
+   export OPENAI_API_KEY=...
+   python examples/03-advanced/query_routing.py --live
+   ```
+
+</Steps>
+
+<Code code={demo} lang="python" title="examples/03-advanced/query_routing.py" />
+
+### What to look for
+
+Similarities depend on the embedding model, and the two thresholds in the script are starting points, not tuned values.
+
+- **The two totals at the end.** *Exactly right* counts perfect routes. *Every needed source included* also accepts
+  routes that searched too much. The second one tells you whether users can get an answer.
+- **Strict against loose thresholds.** With a large margin, more questions go to the fallback: fewer exact routes, but
+  hardly any lost answers. With both thresholds low, the similarity router always decides, including when it's wrong.
+- **The two-part question** about the Ridge 3. The similarity router can only choose one route or none. If it's sure of
+  one, half of the answer is missing. Only the fallback or the model can get it right.
+- **The poem.** Without `--live`, nothing can say "this fits nowhere". Either an index is picked by accident, or
+  all are searched. That's why you still need a relevance cut-off after the search.
+
+## Testing a router
+
+Routing is classification, which makes it one of the easiest parts of a RAG system to test:
+
+- Label 50 to 100 real questions with their correct routes, including ones that need several sources and ones that need
+  none.
+- Count **missed sources** separately from **extra sources**. Missed ones lose answers, extra ones cost time.
+- Look at mistakes in pairs: which route gets confused with which? One confused pair usually means that two
+  descriptions overlap, or that the two sources should be one index.
+- Log the route and who chose it for every question. When an answer is bad, you want to see at a glance whether the
+  router or the search was at fault.
+
+Frameworks offer routers too. See LlamaIndex's
+[router modules](https://developers.llamaindex.ai/python/framework/module_guides/querying/router/) and LangChain's
+[guide to a router over several knowledge sources](https://docs.langchain.com/oss/python/langchain/multi-agent/router-knowledge-base).
+
+## Key takeaways
+
+- Add a second index only if the sources need different handling. For different topics, one index with a filter is simpler.
+- Routing is most useful for destinations that aren't an index, such as APIs and databases.
+- Go from cheap to expensive: rules for certain cases, example questions for common ones, a model for the rest.
+- Let every router say "not sure", and search everything when that happens. An extra search costs little, a wrong route
+  loses the answer.
+- Keep "nothing fits" separate from "not sure", and check permissions at the destination, never in the router.
