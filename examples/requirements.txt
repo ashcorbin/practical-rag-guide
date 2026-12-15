@@ -32,3 +32,7 @@ pydantic==2.14.4
 # needs only the standard library.
 
 # 03-advanced/query_transforms.py uses chromadb, numpy and openai (pinned above).
+
+# 03-advanced/hybrid_search.py uses chromadb (pinned above); --keyword-only needs only the
+# standard library. Optional: the BM25 library shown on the hybrid search page.
+bm25s==0.3.17

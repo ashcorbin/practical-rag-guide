@@ -147,7 +147,8 @@ hypothetical answer describes the wrong topic and retrieval follows it confident
 - **Combine it with the question.** Average the question's vector and the hypothetical answer's vector, or search
   with both and fuse the results with RRF. If the hypothetical answer drifts, the question pulls the search back.
 - **Skip it for lookups.** Order numbers, product codes and exact error messages need exact matches. A
-  hypothetical paragraph around "ORD-48213" only dilutes it. Part 3's hybrid search chapter handles these.
+  hypothetical paragraph around "ORD-48213" only dilutes it. The [hybrid search chapter](/practical-rag-guide/guide/03-advanced/hybrid-search/)
+  handles these.
 
 :::note[Check whether your embedding model still needs it]
 Many current embedding models are trained with separate query and document modes, which narrows the
@@ -174,7 +175,7 @@ small:
 | Questions are ambiguous or could be read several ways | Multi-query expansion with RRF |
 | Questions have several distinct parts | Decomposition into sub-questions, top chunks from each |
 | Short questions over long, formal documents (manuals, policies, papers) | HyDE, combined with the question |
-| Exact identifiers, codes, error messages | None of these: hybrid search (later in Part 3) |
+| Exact identifiers, codes, error messages | None of these: use [hybrid search](/practical-rag-guide/guide/03-advanced/hybrid-search/) |
 
 Whichever you choose, compare it against the plain question on a test set. Transformations can make retrieval
 worse as well as better, and only measurement tells you which (Part 4 shows how).

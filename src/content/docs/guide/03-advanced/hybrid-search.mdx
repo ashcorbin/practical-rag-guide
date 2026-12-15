@@ -1,0 +1,245 @@
+---
+title: "Hybrid search: BM25 plus vectors"
+description: Why embeddings miss product codes and keyword search misses paraphrases, how BM25 scores a match, and how to merge both result lists without comparing their scores.
+sidebar:
+  order: 2
+---
+
+import { Code, Steps } from '@astrojs/starlight/components';
+import demo from '../../../../../examples/03-advanced/hybrid_search.py?raw';
+
+Vector search finds text that means the same thing. Keyword search finds text that contains the same words. Hybrid
+search runs both and merges the results, because real users ask both kinds of question, often in the same sentence.
+
+## What each search misses
+
+Embeddings squeeze a whole chunk into one vector. That's what lets "damp" find "moisture", but it also blurs
+details. An error code, a part number or a surname carries little meaning for the model, so a chunk about error E07
+and one about error E12 can end up almost on top of each other. The customer only wants one of them.
+
+Keyword search has the opposite problem. It finds `E12` reliably, and has no idea that "damp" and "moisture" are
+related.
+
+| The question contains | Keyword search | Vector search |
+| --- | --- | --- |
+| Codes, part numbers, error messages | Strong: exact match on a rare word | Weak: similar codes look alike |
+| Names and terms the embedding model never learned | Strong | Unreliable |
+| Everyday words for something your documents name differently | Weak: no shared words | Strong |
+| A question in one language, documents in another | Fails | Works with a multilingual model |
+| Typos | Weak: a misspelled word matches nothing | Often copes |
+
+## How BM25 scores a match
+
+**BM25** is the standard scoring formula for keyword search, used by engines such as Lucene and Elasticsearch. For
+every word in the query that also appears in a chunk, it combines three ideas:
+
+- **Rare words count more.** A word found in one chunk out of a thousand says a lot about that chunk. A word found
+  in half of them says almost nothing. This weight is called *inverse document frequency* (IDF).
+- **Repetition counts, with diminishing returns.** A chunk that says "igniter" three times is a better match than
+  one that says it once, but not three times better. The parameter `k1` sets how quickly the effect levels off.
+- **Long chunks get less credit.** A long chunk contains more words by chance. The parameter `b` sets how strongly
+  length is corrected for, from 0 (not at all) to 1 (fully).
+
+The score of a chunk is the sum over the matching words:
+
+```text title="BM25 for one word in one chunk"
+idf(word) × count / (count + k1 × (1 − b + b × chunk length / average chunk length))
+```
+
+Common values are `k1` between 1.2 and 2 and `b` = 0.75. They rarely need tuning when your chunks are all about the
+same size.
+
+### The tokenizer matters more than the parameters
+
+BM25 compares *tokens*, the pieces that text is split into. If the tokenizer splits your codes, BM25 can't match
+them as codes. Three decisions to make on purpose:
+
+- **Codes and hyphens.** Should `RDG-3` be one token or two? If it's split into `rdg` and `3`, the Ridge 2 and Ridge
+  3 pages both match on `rdg`. Some tokenizers also drop one-character tokens, so the `3` vanishes entirely.
+- **Word forms.** Without *stemming* (reducing words to a common root), "pole" doesn't match "poles". A stemmer fixes
+  that, but it's language-specific and should leave codes alone.
+- **Stop words.** Very common words such as "the" and "is" are usually dropped. Check the list against your domain:
+  in a medical or legal text, "not" can matter.
+
+Use the same tokenizer for indexing and for queries. A mismatch fails silently, with fewer results and no error.
+
+## Merging two ranked lists
+
+```mermaid
+flowchart LR
+  Q[Question] --> B[BM25 search]
+  Q --> E[Embed] --> V[Vector search]
+  B --> L1[Top 20 by keywords]
+  V --> L2[Top 20 by meaning]
+  L1 --> F[Fuse]
+  L2 --> F
+  F --> K[Top 5 for the prompt]
+```
+
+The two searches can run at the same time. Merging them is the interesting part, because the scores aren't
+comparable: BM25 scores have no upper limit and change with the query, while cosine distances stay in a fixed range.
+Adding them directly lets one side win for reasons that have nothing to do with relevance.
+
+There are two common answers:
+
+- **Rank fusion** ignores scores. Reciprocal rank fusion (RRF), introduced in the
+  [query rewriting chapter](/practical-rag-guide/guide/03-advanced/query-rewriting/#merging-results-with-reciprocal-rank-fusion),
+  gives a chunk 1 / (*k* + rank) for each list it appears in and adds the points up. It needs no calibration, which
+  makes it the best place to start.
+- **Score fusion** rescales both sets of scores to the same range, for example 0 to 1, and takes a weighted average.
+  It keeps information that ranks throw away, such as "the first result is far better than the second". It's also
+  more sensitive: one unusual score stretches the scale for everything else.
+
+### Fusion can also make things worse
+
+RRF trusts both lists equally. When one of them is wrong, its mistakes get the same number of points as the other
+list's correct answers.
+
+Take "Why is everything damp in the morning when it was dry outside?". The only word it shares with the example's
+help pages is *dry*, as in "clean the igniter with a dry brush" and "tumble dry". BM25 returns those two chunks, and
+fusion lifts them, even if vector search had the right page in first place.
+
+Four things limit the damage:
+
+- **Leave out non-matches.** Only fuse chunks whose BM25 score is above zero. Some libraries fill the list up to
+  *k* with chunks that match nothing, and RRF would hand those points too.
+- **Weight the lists.** Multiply each list's points by a weight. If most of your questions are in everyday
+  language, give vectors more. If most are lookups, give BM25 more.
+- **Fuse more candidates than you need.** Take 20 to 50 from each search and cut after fusing, so a chunk that's
+  decent in both lists can rise.
+- **Rerank afterwards.** A reranking model reads each candidate next to the question and can push accidental matches
+  back down. That's the next chapter.
+
+:::caution[Check the fusion constant in your database]
+The *k* in RRF (not the *k* in top-k) controls how much the first places dominate. With 60, rank 1 and rank 5 score almost
+the same, so agreement between lists decides. With a very small value, whatever is first in either list wins. The
+default isn't the same everywhere: Elasticsearch uses
+[60](https://www.elastic.co/docs/reference/elasticsearch/rest-apis/retrievers/rrf-retriever), while Qdrant's
+documentation gives [2](https://qdrant.tech/documentation/search/hybrid-queries/). Set it explicitly, so that moving
+to another database doesn't quietly change your ranking.
+:::
+
+## Run the example
+
+The example searches ten help-centre chunks with BM25, with embeddings, and with both. For three questions it shows
+where the chunk that answers the question lands: a pure code lookup, a question in everyday words, and one that
+mixes a model number with a description.
+
+BM25 is written out in about 30 lines so you can see each part of the formula. The script also prints the words BM25
+matched on with their IDF weight, which is the quickest way to find out why a keyword result is there.
+
+<Steps>
+
+1. Run the three default questions. Chroma downloads a small embedding model the first time:
+
+   ```bash
+   python examples/03-advanced/hybrid_search.py
+   ```
+
+2. Run only the keyword half, with no model and no extra packages:
+
+   ```bash
+   python examples/03-advanced/hybrid_search.py --keyword-only
+   ```
+
+3. Ask your own question and change the balance:
+
+   ```bash
+   python examples/03-advanced/hybrid_search.py "spare pole for the RDG-3" --vector-weight 2
+   ```
+
+</Steps>
+
+<Code code={demo} lang="python" title="examples/03-advanced/hybrid_search.py" />
+
+### What to look for
+
+The keyword results are the same on every machine. The vector results depend on the embedding model, so compare the
+lines with each other rather than expecting exact ranks.
+
+- **"What does E12 mean?"** BM25 returns exactly one chunk, because only one contains `e12`. See whether vector
+  search puts the E07 page close behind the E12 page, or even ahead of it.
+- **"Why is everything damp…"** BM25 doesn't find `condensation` at all. Compare its rank in the *Vector* and
+  *Hybrid* lines: this is where you can catch fusion doing harm. Then raise `--vector-weight`.
+- **"My RDG-3 has a snapped pole…"** Both halves contribute: the model number separates the Ridge 3 from the Ridge 2,
+  and the description points to poles.
+- **"spare pole for the RDG-3"** BM25 puts the pole *repair* chunk first. It contains "pole", while the parts page
+  only says "poles". That's the missing stemmer.
+
+## In a real system
+
+Writing BM25 yourself is useful once. For a real collection, use one of these.
+
+### A small collection in memory
+
+[`bm25s`](https://github.com/xhluca/bm25s) is a fast BM25 library built on NumPy. Its default token pattern splits on
+hyphens and ignores one-character tokens, so pass your own pattern if your documents contain codes:
+
+```python title="BM25 with bm25s 0.3.17"
+import bm25s
+
+PATTERN = r"(?u)\b\w+(?:-\w+)*\b"  # keeps RDG-3 and PL-8530 whole
+corpus = ["Replacement poles for the Ridge 3 tent (RDG-3).", "Stove display shows E12."]
+
+index = bm25s.BM25()
+index.index(bm25s.tokenize(corpus, stopwords="en", token_pattern=PATTERN))
+
+query = bm25s.tokenize("What does E12 mean?", stopwords="en", token_pattern=PATTERN)
+positions, scores = index.retrieve(query, k=2)
+matches = [int(i) for i, score in zip(positions[0], scores[0]) if score > 0]  # [1]
+```
+
+The last line matters: `retrieve` always returns *k* positions, including chunks with a score of 0.
+
+An in-memory index has to be rebuilt or updated whenever documents change, in step with the vector store. If the two
+drift apart, fusion returns IDs that no longer exist.
+
+### A database that does both
+
+When one database holds the text and the vectors, there's a single index to keep in sync and the fusion runs on the
+server. Most options compared in the
+[vector databases chapter](/practical-rag-guide/guide/01-foundations/vector-databases/) can do this, with
+different defaults:
+
+- **Qdrant** stores keyword weights as *sparse vectors* and offers
+  [RRF and distribution-based score fusion](https://qdrant.tech/documentation/search/hybrid-queries/).
+- **Weaviate** has a hybrid query with one setting, `alpha`: 0 is keyword only, 1 is vector only. Its documentation
+  gives a server default of [0.75 and relative score fusion](https://docs.weaviate.io/weaviate/concepts/search/hybrid-search),
+  and recommends setting `alpha` yourself.
+- **Elasticsearch** combines any of its searches with an
+  [`rrf` retriever](https://www.elastic.co/docs/reference/elasticsearch/rest-apis/retrievers/rrf-retriever).
+- **Chroma** documents hybrid search with
+  [`Rrf` and `Knn` expressions](https://docs.trychroma.com/cloud/search-api/hybrid-search) as a Chroma Cloud
+  feature. In the local version used in this guide (1.5.9), calling `collection.search` raises "not implemented",
+  which is why the example does the fusion in Python.
+
+:::note[Is your "keyword search" really BM25?]
+Full-text search features differ. PostgreSQL's built-in
+[ranking functions](https://www.postgresql.org/docs/current/textsearch-controls.html), for example, don't weigh words
+by how rare they are across the collection. Hybrid search still helps with such a ranking, but rare codes stand out less. Extensions
+that add BM25 to PostgreSQL exist if you need it.
+:::
+
+## When hybrid search is worth it
+
+| Situation | Suggestion |
+| --- | --- |
+| Support, product, legal or code search with identifiers and exact terms | Use hybrid from the start |
+| Internal jargon and abbreviations | Use hybrid: the embedding model doesn't know your terms |
+| Questions in another language than the documents | Vectors only, or translate the query for the BM25 half |
+| Purely conversational questions over prose | Test it. Vectors alone may do as well, with less to maintain |
+| Every question contains a known ID | Skip ranking: extract the ID and filter on it (see the metadata filtering chapter) |
+
+Before and after adding it, look at your test questions in two groups, lookups and descriptions. An average over
+both can hide that one group improved while the other got worse.
+
+## Key takeaways
+
+- Embeddings blur exact terms such as codes and names. Keyword search matches them exactly but misses paraphrases.
+- BM25 rewards rare words, gives diminishing credit for repetition, and corrects for chunk length.
+- How you split text into tokens decides what BM25 can match. Keep codes whole, and use the same tokenizer for
+  documents and queries.
+- Merge by rank, not by raw score. RRF is the simplest reliable method. Weight the lists if one suits your
+  questions better.
+- Fusion can push a wrong keyword match above a correct vector result. Drop zero-score matches, fuse plenty of
+  candidates, and measure lookups and descriptions separately.
