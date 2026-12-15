@@ -33,8 +33,8 @@ Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples
 - [x] Hybrid search: keyword (BM25) plus vector (with example) (#19)
 - [x] Reranking with cross-encoders (with example) (#20)
 - [x] Metadata filtering and self-querying retrieval (with example) (#21)
-- [x] Small-to-big retrieval: sentence window and parent documents (with example)
-- [ ] Summary and hierarchical indexes for long documents
+- [x] Small-to-big retrieval: sentence window and parent documents (with example) (#22)
+- [x] Summary and hierarchical indexes for long documents
 - [ ] Query routing across multiple indexes (with example)
 - [ ] Lost in the middle: ordering and trimming context
 - [ ] Multi-step and agentic retrieval
