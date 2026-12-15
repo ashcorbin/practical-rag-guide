@@ -1,0 +1,216 @@
+---
+title: Reranking with cross-encoders
+description: How a second model that reads the question and each chunk together puts the best chunks first, what it costs, and how to choose how many candidates to rerank.
+sidebar:
+  order: 3
+---
+
+import { Code, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import demo from '../../../../../examples/03-advanced/rerank.py?raw';
+
+Vector search is fast because it never actually compares your question with a chunk's text, only with a vector made
+from it beforehand. Reranking adds a slower second look: a model reads the question and each candidate chunk side by side
+and puts the candidates in a better order.
+
+## Two ways to compare a question with a chunk
+
+The embedding model from Part 1 is a **bi-encoder**. It turns each text into a vector *on its own*. Chunk vectors
+can be computed in advance, so a search over millions of chunks takes milliseconds. The price is that the chunk's
+vector was made without knowing the question. It has to represent everything the chunk says, so a decisive detail
+("with the outer door fully open") may hardly show.
+
+A **cross-encoder** takes the question and one chunk as a *single* input and returns one relevance score. Every word of
+the question can be weighed against every word of the chunk. It's more accurate, but nothing can be computed in
+advance: each question-chunk pair is a full run through the model.
+
+```mermaid
+flowchart TB
+  subgraph Bi["Bi-encoder: separate"]
+    direction LR
+    Q1[Question] --> M1[Model] --> V1[Vector]
+    C1[Chunk] --> M2[Model] --> V2["Vector<br/>(stored in advance)"]
+    V1 --> D[Compare vectors]
+    V2 --> D
+  end
+  subgraph Cross["Cross-encoder: together"]
+    direction LR
+    P["Question + chunk"] --> M3[Model] --> S[Relevance score]
+  end
+```
+
+| | Bi-encoder | Cross-encoder |
+| --- | --- | --- |
+| Input | One text | A question and a chunk |
+| Output | A vector | One score |
+| Prepared in advance | Chunk vectors | Nothing |
+| Cost per question | One embedding plus an index search | One model run per candidate |
+| Can search the whole collection | Yes | No, far too slow |
+| Notices conditions, negation, who did what | Often misses them | Much better |
+
+## Retrieve wide, rerank narrow
+
+The two models cover each other's weakness. The bi-encoder (or
+[hybrid search](/practical-rag-guide/guide/03-advanced/hybrid-search/)) cuts the collection down to a few dozen
+candidates, and the cross-encoder sorts those.
+
+```mermaid
+flowchart LR
+  A[(100,000 chunks)] -->|"vector or<br/>hybrid search"| B[50 candidates]
+  B -->|cross-encoder| C[Top 5]
+  C --> D[Prompt]
+```
+
+The stages have different jobs, and you measure them differently:
+
+- **Stage 1 must not lose the answer.** A reranker can only reorder what it's given. If the right chunk isn't among
+  the candidates, no reranker will bring it back. Judge this stage by how often the right chunk is *anywhere* in the
+  candidates.
+- **Stage 2 must put it on top.** Judge it by how high the right chunk ends up.
+
+This also tells you when reranking will help. Look at questions that get poor answers and find the right chunk in the
+stage 1 results. If it's at rank 12, reranking is the fix. If it isn't in the first 50, work on chunking, queries or
+hybrid search instead.
+
+### How many candidates
+
+More candidates give the reranker more chances to find the right chunk, and cost proportionally more time. 20 to 50
+is a sensible range to test. The right number is where finding the answer in stage 1 stops improving: if the right
+chunk is in the top 20 for 95% of your test questions and in the top 100 for 96%, the extra 80 candidates
+aren't worth the wait.
+
+Then keep fewer chunks than you did without reranking. With better ordering, 3 to 5 chunks often do the work of 10,
+which makes the prompt shorter. That can win back part of the time the reranker took.
+
+## Choosing a reranker
+
+| Option | Where it runs | Languages | Good to know |
+| --- | --- | --- | --- |
+| [`ms-marco-MiniLM-L6-v2`](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2) | Local, fine on a CPU | English | 22.7M parameters, Apache 2.0. A good first reranker |
+| [`bge-reranker-v2-m3`](https://huggingface.co/BAAI/bge-reranker-v2-m3) | Local, GPU recommended | Multilingual | Apache 2.0, based on `bge-m3` |
+| [Qwen3-Reranker](https://qwenlm.github.io/blog/qwen3-embedding) (0.6B, 4B, 8B) | Local, GPU | 100+ for the model family | Accepts an instruction that describes your task, 32K context |
+| [Cohere Rerank](https://docs.cohere.com/docs/rerank) | Hosted API | 100+ | `rerank-v5.0-pro` and `rerank-v5.0-fast`, 32K context for query and document together |
+| A general LLM with a "rank these" prompt | Hosted or local | Depends on the model | Flexible, usually the slowest and most expensive. Validate its output |
+
+Within one family, bigger isn't always better value. In the
+[Sentence Transformers comparison](https://sbert.net/docs/cross_encoder/pretrained_models.html) of its MS MARCO
+models, the 12-layer MiniLM scores practically the same as the 6-layer version (74.31 against 74.30 NDCG@10, a
+measure of ranking quality) at roughly half the speed. Those numbers come from general web search data, so test on
+your own questions before choosing.
+
+Calling a reranker is a few lines, whichever kind you use:
+
+<Tabs>
+<TabItem label="Local (Sentence Transformers)">
+
+```python title="sentence-transformers 6.3.0"
+from sentence_transformers import CrossEncoder
+
+model = CrossEncoder("cross-encoder/ms-marco-MiniLM-L6-v2")
+results = model.rank(question, chunks, top_k=5)
+best = [chunks[r["corpus_id"]] for r in results]
+```
+
+</TabItem>
+<TabItem label="Hosted (Cohere)">
+
+```python title="cohere 7.3.2"
+import cohere
+
+client = cohere.ClientV2()  # reads CO_API_KEY
+response = client.rerank(model="rerank-v5.0-fast", query=question, documents=chunks, top_n=5)
+best = [chunks[r.index] for r in response.results]
+```
+
+</TabItem>
+</Tabs>
+
+Both return *positions* in the list you passed in, not your chunk IDs. Map them back right away, as the example does.
+Mixing up the two is an easy bug to miss, because the answer still looks plausible.
+
+## Reading the scores
+
+A reranker score says "how relevant is this chunk to this question", which makes it a better basis for a cut-off than
+vector distance. Three warnings apply:
+
+- **Scales differ.** The MS MARCO models return raw values, roughly between -10 and 10. Others return 0 to 1. A
+  threshold never carries over from one model to another.
+- **0 to 1 isn't a probability.** Cohere's [API reference](https://docs.cohere.com/v2/reference/rerank) warns that 0.9
+  doesn't mean twice as relevant as 0.45.
+- **Calibrate on your data.** Use the method from
+  [retrieval basics](/practical-rag-guide/guide/02-pipeline/retrieval-basics/#similarity-thresholds-when-to-return-nothing):
+  score questions you can and can't answer, and pick a cut-off between the two groups.
+
+With a calibrated cut-off, a reranker gives you a good "I don't know" test: if even the best chunk scores low, don't
+call the LLM.
+
+## Run the example
+
+The example has twelve chunks about tents, stoves and sleeping bags, and asks "Can I cook in the porch of my tent when
+it's raining?". Many chunks mention stoves, porches, tents or rain. Only `stove-porch` answers the question, and
+`stove-inside` adds an important safety warning.
+
+<Steps>
+
+1. Run it. The first run downloads two small models, one for embeddings and one for reranking:
+
+   ```bash
+   python examples/03-advanced/rerank.py
+   ```
+
+2. Change how many candidates go in and how many chunks stay:
+
+   ```bash
+   python examples/03-advanced/rerank.py --candidates 12 --keep 2
+   ```
+
+3. Ask something else, or try another model:
+
+   ```bash
+   python examples/03-advanced/rerank.py "Will a campfire damage my tent?"
+   RERANK_MODEL=BAAI/bge-reranker-v2-m3 python examples/03-advanced/rerank.py
+   ```
+
+</Steps>
+
+<Code code={demo} lang="python" title="examples/03-advanced/rerank.py" />
+
+### What to look for
+
+Exact ranks and times depend on the models and your machine.
+
+- **The *Move* column.** Chunks with a plus sign climbed. See where `stove-porch` and `stove-inside` started, and
+  which chunks that merely share a topic (`porch-size`, `porch-pitch`) dropped.
+- **The gaps between scores.** A big drop after the first one or two chunks suggests that the rest is filler.
+- **The last line** lists chunks that reached the prompt only because of reranking. If it says "nothing new" for
+  most of your own questions, the reranker isn't earning its latency.
+- **An off-topic question**, such as "Do you sell bicycles?". Every chunk still gets a rank, but compare the top score
+  with the one from the default question. That difference is what a cut-off uses.
+
+## Costs and pitfalls
+
+- **Latency.** The user waits for the reranker on every question. Send all candidates as one batch, load the model once
+  at startup, and cap the number of candidates. Measure the slowest requests, not only the average.
+- **Truncation.** Rerankers have an input limit, and text beyond it is usually cut off without an error. Small models
+  often stop at around 512 tokens for question and chunk together. If your chunks are longer, the model never sees
+  the end of them.
+- **Language.** An English-only reranker can make a good multilingual search worse. Match the reranker to your
+  documents, not just the embedding model.
+- **Lost context.** The reranker reads only the text you pass. If your chunk depends on its heading ("Ridge 3 >
+  Porch"), put the heading in the text.
+- **Near-duplicates.** A cross-encoder scores chunks one at a time, so three copies of the same policy all score
+  high. Remove duplicates before reranking, or apply
+  [MMR](/practical-rag-guide/guide/02-pipeline/retrieval-basics/#mmr-relevant-and-varied) afterwards.
+- **Freshness and authority.** Relevance isn't correctness. An outdated page can be a perfect match. Handle that with
+  metadata filters, which the next chapter covers.
+
+## Key takeaways
+
+- Bi-encoders compare vectors made separately, which is fast enough for a whole collection. Cross-encoders read
+  question and chunk together, which is more accurate but costs one model run per pair.
+- Use both: retrieve 20 to 50 candidates, rerank them, and keep the best 3 to 5.
+- A reranker can't recover a chunk that stage 1 missed. Check whether the right chunk is among the candidates before
+  adding one.
+- Scores are only comparable within one model. Calibrate a cut-off on your own questions and use it to say "I don't
+  know".
+- Watch latency, input limits and language support, and keep the reranker only if it changes which chunks reach the
+  prompt.

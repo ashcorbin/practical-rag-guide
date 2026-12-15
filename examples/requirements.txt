@@ -36,3 +36,7 @@ pydantic==2.14.4
 # 03-advanced/hybrid_search.py uses chromadb (pinned above); --keyword-only needs only the
 # standard library. Optional: the BM25 library shown on the hybrid search page.
 bm25s==0.3.17
+
+# 03-advanced/rerank.py uses chromadb and sentence-transformers (pinned above).
+# Optional: the hosted reranker shown on the reranking page.
+cohere==7.3.2
