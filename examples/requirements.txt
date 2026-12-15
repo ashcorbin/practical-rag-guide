@@ -42,3 +42,8 @@ bm25s==0.3.17
 cohere==7.3.2
 
 # 03-advanced/self_query.py uses chromadb, openai and pydantic (pinned above).
+
+# 03-advanced/small_to_big.py uses chromadb (pinned above).
+# Optional: the framework versions shown on the small-to-big page.
+langchain-classic==1.1.0
+llama-index-core==0.14.26

@@ -1,0 +1,218 @@
+---
+title: "Small-to-big retrieval: windows and parents"
+description: Search with small, precise units, then hand the model the surrounding sentences or the whole section, so you no longer have to find one chunk size that suits both jobs.
+sidebar:
+  order: 5
+---
+
+import { Code, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import demo from '../../../../../examples/03-advanced/small_to_big.py?raw';
+
+A chunk has two jobs: being *found* and being *read*. Small chunks are easier to find, and large chunks are easier to
+understand. Small-to-big retrieval stops looking for a compromise: it searches one kind of unit and sends the model
+another.
+
+## One chunk size, two jobs
+
+Look at this section from a rental policy:
+
+> Rentals can be cancelled online or by phone. Up to 48 hours before pickup this is free of charge. After that, we keep
+> the deposit. The only exception is an official weather warning for the area you planned to visit. In that case we
+> refund it in full, even on the day itself.
+
+A customer asks "Do I get my deposit back if I cancel my rental?".
+
+- **Search with the whole section** and the match gets weaker. One vector has to stand for cancelling, phone calls,
+  deadlines, deposits and weather. The longer the section, the more the one relevant sentence is averaged away.
+- **Search with single sentences** and "After that, we keep the deposit" matches well. But on its own it's a trap.
+  After *what*? The model will answer "no", and leave out both the 48 hours and the weather exception.
+
+The solution is to store a link from each small unit to the larger text around it, and follow that link after the
+search.
+
+```mermaid
+flowchart LR
+  Q[Question] --> S[Search small units]
+  S --> H["Hit: 'After that, we<br/>keep the deposit.'"]
+  H --> W[Sentence window:<br/>add the neighbours]
+  H --> P[Parent document:<br/>take the whole section]
+  W --> M[Merge and<br/>remove duplicates]
+  P --> M
+  M --> C[Context for the model]
+```
+
+The embedding model never sees the larger text as one piece, and the language model never sees the bare sentence.
+
+## Sentence window
+
+Each sentence is embedded by itself, and stored with its position in the document. After the search, you add the *n*
+sentences before and after every hit.
+
+This works well for running text, where the meaning flows from one sentence to the next: policies, reports, articles,
+transcripts. Three details decide how good it is:
+
+- **Window size.** In the policy above, a window of 1 around "After that, we keep the deposit" adds the 48 hours and
+  the start of the exception, but stops just before "we refund it in full". A window of 2 gets all of it. Try 1 to 3
+  and check what's cut off.
+- **Merging.** Two hits close together have overlapping windows. Join them into one passage, or the model reads the same
+  sentences twice and you pay for them twice.
+- **Borders.** Stop at the end of a section. The next sentence after a heading change belongs to another topic.
+
+## Parent documents
+
+Here the small units (*children*) point to a larger chunk (the *parent*), and a hit returns the whole parent. A parent
+is usually a section or a chunk of several paragraphs. It can be the full document if your documents are short.
+
+Children don't have to be sentences. Pieces of 100 to 200 tokens are common, cut from parents of 500 to 2,000 tokens.
+
+This suits documents with clear sections that only make sense as a whole: instructions with steps, contract clauses,
+API reference entries, product pages. What to watch:
+
+- **Remove duplicates.** Several children often point to the same parent. Return it once, at the position of its best
+  child.
+- **Fetch more children than you need parents.** If the top five children all come from one section, five hits give you
+  one parent.
+- **Set a limit.** Parents are big. Cap their number or their total length, so one question doesn't fill the prompt.
+
+Several hits in one parent are also a useful signal. *Auto-merging* uses it: if enough children of a parent were found,
+return the parent, otherwise only the children. You pay for the large text only when the evidence points to it.
+
+## Which one to use
+
+| | Sentence window | Parent document |
+| --- | --- | --- |
+| Returns | A few sentences around the hit | A complete section |
+| Size of the context | Small and even | Larger, depends on your sections |
+| Needs | Sentence positions | Good section boundaries and a place to store parents |
+| Suits | Running text with few headings | Structured documents |
+| Typical failure | The window ends one sentence too early | Most of the section is irrelevant |
+
+If your chunks are already short, self-contained records, such as FAQ entries or support tickets, you need neither.
+There's nothing bigger to go to.
+
+## Run the example
+
+The example splits six help-centre sections into sentences and retrieves in four ways: sentences only, sentence window,
+parent sections, and the sections searched directly. For the two default questions it also checks which facts needed for
+a full answer are in the context.
+
+<Steps>
+
+1. Run both questions. Chroma downloads a small embedding model the first time:
+
+   ```bash
+   python examples/03-advanced/small_to_big.py
+   ```
+
+2. Widen the window and print the passages:
+
+   ```bash
+   python examples/03-advanced/small_to_big.py --window 2 --show
+   ```
+
+3. Ask something else:
+
+   ```bash
+   python examples/03-advanced/small_to_big.py "When do I have to bring a tent back?" --show
+   ```
+
+</Steps>
+
+<Code code={demo} lang="python" title="examples/03-advanced/small_to_big.py" />
+
+### What to look for
+
+Which sentences match depends on the embedding model, so compare the four lines for each question.
+
+- **The deposit question needs four facts** that are spread over four sentences. See how many the bare sentences
+  contain, and how the number changes with the window and with the parents.
+- **The canister question needs one.** A single sentence answers it, so everything beyond that is extra words. This is
+  the price of returning more.
+- **Passages and words.** With three matched sentences, you often get fewer than three passages, because neighbouring
+  windows were merged or sentences shared a parent.
+- **Parents against direct search.** With sections as short as these, both may return the same text. The gap
+  opens when sections get longer and cover more topics. Try it with your own documents.
+
+## Storing the links
+
+Both methods need only a little extra metadata on each child, but you have to plan for it when indexing:
+
+- **For windows**, store the document or section ID and the sentence's position. At query time, fetch the neighbours by
+  ID. The alternative is to store the finished window text in the child's metadata. That saves a lookup, but repeats
+  each sentence several times and fixes the window size until you index again.
+- **For parents**, store the parent's ID on the child and the parent's text once, in a key-value store, a database table
+  or a second collection. Don't copy the parent's text into every child.
+- **When a document changes**, replace its children and its parent together. Otherwise a new sentence can lead to an old
+  section. The document ID and content hash from the
+  [indexing chapter](/practical-rag-guide/guide/02-pipeline/indexing/#keeping-the-index-in-sync) cover this if you apply
+  them to both.
+- **Access rights and other filter fields** belong on the children, because that's what gets searched. A parent must
+  never contain text that its children's filter would have hidden.
+
+Frameworks have both methods built in:
+
+<Tabs>
+<TabItem label="LangChain: parents">
+
+```python title="langchain-classic 1.1.0, langchain-text-splitters 1.2.0"
+from langchain_classic.retrievers import ParentDocumentRetriever
+from langchain_core.stores import InMemoryStore
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+retriever = ParentDocumentRetriever(
+    vectorstore=vector_store,    # holds the children
+    docstore=InMemoryStore(),    # holds the parents; use a persistent store in an app
+    child_splitter=RecursiveCharacterTextSplitter(chunk_size=400, chunk_overlap=0),
+    parent_splitter=RecursiveCharacterTextSplitter(chunk_size=2000, chunk_overlap=0),
+    search_kwargs={"k": 8},      # children to fetch, not parents
+)
+retriever.add_documents(documents)
+parents = retriever.invoke("Do I get my deposit back if I cancel?")
+```
+
+Sizes are in characters here, not tokens. LangChain keeps this retriever in its `langchain-classic` package.
+
+</TabItem>
+<TabItem label="LlamaIndex: sentence window">
+
+```python title="llama-index-core 0.14.26"
+from llama_index.core import VectorStoreIndex
+from llama_index.core.node_parser import SentenceWindowNodeParser
+from llama_index.core.postprocessor import MetadataReplacementPostProcessor
+
+parser = SentenceWindowNodeParser.from_defaults(window_size=2, window_metadata_key="window")
+index = VectorStoreIndex(parser.get_nodes_from_documents(documents), embed_model=embed_model)
+
+hits = index.as_retriever(similarity_top_k=3).retrieve("Do I get my deposit back if I cancel?")
+hits = MetadataReplacementPostProcessor(target_metadata_key="window").postprocess_nodes(hits)
+```
+
+This stores the window in the metadata and swaps it in after the search. It doesn't merge windows that overlap.
+LlamaIndex also has an
+[auto-merging retriever](https://developers.llamaindex.ai/python/examples/retrievers/auto_merging_retriever/).
+
+</TabItem>
+</Tabs>
+
+## Combining it with other techniques
+
+- **Hybrid search:** run both BM25 and vector search on the children, fuse, then expand.
+- **Reranking:** there are two options. Rerank the children before you expand, which is fast, or rerank the expanded
+  passages, which lets the reranker judge what the model will actually read. For the second one, the passages must fit
+  the [reranker's input limit](/practical-rag-guide/guide/03-advanced/reranking/#costs-and-pitfalls).
+- **Citations:** cite the child that matched, not just the parent. A link to one sentence is easier to check than a link
+  to a page.
+
+When you measure the result, count two things: whether all facts needed for the answer are in the context, and how many
+tokens it took. Returning more text almost always improves the first number. The second one tells you if it was worth
+it.
+
+## Key takeaways
+
+- Small units are easier to find, larger ones are easier to understand. Small-to-big uses each where it's strong.
+- A sentence window adds the neighbours of each hit. It suits running text. Merge overlapping windows, and don't cross
+  section borders.
+- Parent document retrieval returns the whole section around a hit. It suits structured documents. Return each parent
+  once, and cap the total size.
+- Store positions and parent IDs at indexing time, and update children and parents together.
+- Judge it by the facts that reach the model and by the tokens used, not by similarity scores.
