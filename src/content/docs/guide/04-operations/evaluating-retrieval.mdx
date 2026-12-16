@@ -1,0 +1,205 @@
+---
+title: "Evaluating retrieval: hit rate, recall and MRR"
+description: How to measure whether search finds the right chunks, what hit rate, recall@k and MRR each tell you, and how to compare two setups without being fooled by chance.
+sidebar:
+  order: 1
+---
+
+import { Code, Steps } from '@astrojs/starlight/components';
+import demo from '../../../../../examples/04-operations/evaluate_retrieval.py?raw';
+
+If the right chunk isn't in the prompt, no model can give the right answer. So measure search on its own first. It's
+cheap, takes seconds, needs no language model, and gives the same result every time.
+
+## Why not just test the answers?
+
+A wrong answer can have two causes: search didn't find the facts, or the model didn't use them. If you only look at
+answers, you can't tell which one it was, and you may spend a week on the prompt when the search was to blame.
+
+```mermaid
+flowchart LR
+  Q[Test question] --> S[Search]
+  S --> C[Top-k chunks]
+  C --> M[Model]
+  M --> A[Answer]
+  C -.-> E1["Retrieval metrics<br/>are the facts there?"]
+  A -.-> E2["Answer metrics<br/>are they used correctly?"]
+```
+
+This chapter is about the first measurement. The second one follows in the next chapter.
+
+## What you need: questions and evidence
+
+A test set for retrieval is a list of questions, each with the passages that answer it. 20 to 50 questions are enough to
+start. Here's one entry:
+
+```json title="One line of testset.jsonl (wrapped for reading)"
+{
+  "id": "q18",
+  "type": "several facts",
+  "question": "Does the packed Ridge 3 fit upright in the Trail 40?",
+  "evidence": [
+    "packed size 48 x 16 cm",
+    "The main compartment is 55 cm high and 30 cm wide."
+  ],
+  "answer": "Yes. The tent is 48 cm long and 16 cm wide when packed, …"
+}
+```
+
+Two choices in this format save trouble later:
+
+- **Evidence is a quote, not a chunk ID.** As soon as you change the chunk size, all chunk IDs change, and a test set
+  built on them is worthless. A short quote can be looked up in any set of chunks. It also treats two chunks that contain
+  the same fact as equally good, which they are.
+- **There's one quote per fact.** This question needs the size of the tent *and* that of the backpack. Finding only one
+  of them isn't a success.
+
+Keep quotes short, so they're unlikely to be cut in two by a chunk border. If a quote no longer matches any chunk, that's
+worth an error message: either the document has changed, or your chunking splits facts.
+
+## Three metrics
+
+All three look at the ranked list that search returns. Take three questions and the top 5 results:
+
+| Question | Facts needed | Found at rank | Hit@5 | Recall@5 | Reciprocal rank |
+| --- | --- | --- | --- | --- | --- |
+| A | 1 | 1 | 1 | 1/1 = 1.0 | 1/1 = 1.0 |
+| B | 2 | 3, the other one is missing | 1 | 1/2 = 0.5 | 1/3 = 0.33 |
+| C | 1 | not found | 0 | 0/1 = 0.0 | 0 |
+| **Average** | | | **0.67** | **0.50** | **0.44** |
+
+- **Hit rate@k:** the share of questions with *at least one* needed fact in the top *k*. Easy to explain, but question B
+  counts as a full success although half of its answer is missing.
+- **Recall@k:** the share of the needed facts that are in the top *k*. If every question needs one fact, it's the same
+  number as the hit rate.
+- **MRR (mean reciprocal rank):** 1 divided by the rank of the first useful result, averaged over all questions. It
+  rewards having something useful near the top. It ignores everything after the first useful result.
+
+Which one should you look at? It depends on what happens with the results:
+
+| You want to know | Look at |
+| --- | --- |
+| Does the model get everything it needs? | Recall@k, with the *k* you really send to the model |
+| Can a reranker still fix this? | Recall@50, or however many candidates the [reranker](/practical-rag-guide/guide/03-advanced/reranking/) gets |
+| Did reranking improve the order? | MRR, and recall at a small *k* |
+| Do people see the results as a list? | MRR, because people read from the top |
+
+For most RAG systems, **recall@k at your real *k*** is the number to watch. The model reads all *k* chunks, so being at
+rank 1 or rank 3 makes much less difference than being there or not.
+
+You may also come across **precision@k**, the share of the top *k* that is useful. It's low by nature if only one chunk
+holds the answer: at best 0.2 for *k* = 5. Counting the tokens you send is usually a better way to watch for clutter.
+**nDCG** is for grades of relevance, such as "perfect", "useful" and "related". It's worth the effort only if you have
+such grades. Libraries like [ranx](https://github.com/AmenRa/ranx) calculate all of these and include statistical tests.
+
+## Run the example
+
+The data folder has 24 chunks from an outdoor shop and 23 questions, of which 20 have an answer in the chunks. The script
+tests four searches: BM25 on the text alone, BM25 with the heading path in front, vectors, and both combined. The search
+code comes from the [hybrid search chapter](/practical-rag-guide/guide/03-advanced/hybrid-search/).
+
+<Steps>
+
+1. Compare the two keyword searches. This needs no download and no API key:
+
+   ```bash
+   python examples/04-operations/evaluate_retrieval.py --keyword-only
+   ```
+
+2. Add vector and hybrid search. Chroma downloads a small embedding model the first time:
+
+   ```bash
+   python examples/04-operations/evaluate_retrieval.py
+   ```
+
+3. Change *k*, or pick the two searches to compare question by question:
+
+   ```bash
+   python examples/04-operations/evaluate_retrieval.py --k 5 --compare bm25+title hybrid
+   ```
+
+</Steps>
+
+<Code code={demo} lang="python" title="examples/04-operations/evaluate_retrieval.py" />
+
+### Reading the output
+
+This is the start of the output of step 1:
+
+```text title="evaluate_retrieval.py --keyword-only"
+20 questions, 24 chunks
+
+search        hit@3  (95% range)   recall@3  MRR@10
+bm25           0.55  (0.34-0.74)       0.47    0.45
+bm25+title     0.60  (0.39-0.78)       0.57    0.56
+
+recall@3 by type of question
+  lookup        (n=8)  bm25 0.75  bm25+title 1.00
+  reworded      (n=8)  bm25 0.12  bm25+title 0.00
+  several facts (n=4)  bm25 0.62  bm25+title 0.88
+```
+
+Read it from the bottom up:
+
+- **The groups tell you more than the average.** With titles, lookups are perfect and reworded questions find nothing.
+  "Recall 0.57" hides both. The reworded questions were written to avoid the documents' own words, so they show exactly
+  the weakness that keyword search is known for. Run step 2 to see what vectors do with them.
+- **Titles help where you'd expect.** "What does E12 mean?" can't be found in the text alone, because "E12" is only in
+  the heading. That's the [heading path](/practical-rag-guide/guide/03-advanced/hierarchical-indexes/#try-the-cheap-fix-first-give-chunks-their-context)
+  advice from Part 3, confirmed by a test.
+- **The list of changed questions** comes next in the output. It shows which questions got better and which got worse.
+  Read these before you believe any average.
+
+## Is the difference real?
+
+With titles, recall rises from 0.47 to 0.57. Is that an improvement or luck? Two checks keep you honest.
+
+**Look at the range.** With few questions, a measured rate is only a rough estimate. For a measured hit rate of 0.80, the
+95% range is:
+
+| Questions | True rate is probably between |
+| --- | --- |
+| 20 | 0.58 and 0.92 |
+| 50 | 0.67 and 0.89 |
+| 100 | 0.71 and 0.87 |
+| 500 | 0.76 and 0.83 |
+
+So "we went from 0.78 to 0.82" on 50 questions means nothing by itself.
+
+**Compare question by question.** Both setups answer the *same* questions, so count only those that changed. In the
+example, four got better with titles and one got worse. If titles made no difference at all, a split of 4 to 1 or more
+extreme would still happen in about 3 out of 8 cases, just as with coin flips. That isn't proof. 12 to 2 would be
+convincing.
+
+For an important decision, add questions. For a small one, the reason behind the change counts too: we know *why* E12 is
+found with titles, and that reason will hold for E13.
+
+:::caution[Don't tune on your only test set]
+If you try 30 settings on the same 50 questions and keep the best, you've partly picked the luckiest one. Set aside a
+third of your questions, don't look at them while tuning, and check the winner on them once.
+:::
+
+## Make it a habit
+
+- **Run it on every change** to chunking, embedding model, search settings or query rewriting. It takes seconds, so it
+  can run in CI and fail the build when recall drops below a limit you choose.
+- **Test what runs in production.** If you rewrite questions or apply filters before searching, the test must do so too.
+- **Watch the size of the index.** Recall usually drops as documents are added, because there's more to confuse the right
+  chunk with. A test on 24 chunks, like this one, looks far too good.
+- **Save the results** with the date and the settings, so you can see what changed when a number drops.
+- **Read the misses.** The number tells you *that* something is wrong. The missed questions tell you *what*. The
+  [decision chart](/practical-rag-guide/guide/03-advanced/summary/#the-decision-chart) helps you find the fix.
+
+What number is good enough? There's no general answer, because it depends on how hard your questions are. Compare with
+your own last version, and ask what a miss costs. A support assistant that says "I couldn't find that" for one in ten
+questions may be fine. For medical guidelines, it isn't.
+
+## Key takeaways
+
+- Measure search separately from answers, so you know which half to fix.
+- Store evidence as short quotes, one per needed fact. Chunk IDs break with the first change of chunking.
+- Recall@k at your real *k* is the main number for RAG. Hit rate is simpler but hides missing facts, and MRR measures
+  order.
+- Split results by type of question. An average can hide a group that fails completely.
+- Small test sets give rough numbers. Compare setups question by question, and look at what changed before you trust the
+  average.

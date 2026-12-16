@@ -59,8 +59,8 @@ languages you care about. Use it to find a handful of candidates, then stop trus
 
 A small test on your own data is far more telling. You don't need much: 20 to 50 real questions, each paired
 with the chunk that answers it. For each candidate model, embed the chunks, embed the questions, and count how
-often the right chunk lands in the top few results. That fraction is the *hit rate*, and Part 4 covers it and other
-retrieval metrics properly.
+often the right chunk lands in the top few results. That fraction is the *hit rate*. Part 4 covers it and other
+[retrieval metrics](/practical-rag-guide/guide/04-operations/evaluating-retrieval/) properly.
 
 Here's the core of such a test with the [Sentence Transformers](https://www.sbert.net/) library, which runs
 open-weight models locally:

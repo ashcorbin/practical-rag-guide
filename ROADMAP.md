@@ -38,10 +38,10 @@ Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples
 - [x] Query routing across multiple indexes (with example) (#24)
 - [x] Lost in the middle: ordering and trimming context (#25)
 - [x] Multi-step and agentic retrieval (#26)
-- [x] Part 3 summary page and a "which technique when" decision chart
+- [x] Part 3 summary page and a "which technique when" decision chart (#27)
 
 ## Part 4: Evaluation and operations (`guide/04-operations`)
-- [ ] Evaluating retrieval: recall@k, MRR, hit rate (with example)
+- [x] Evaluating retrieval: recall@k, MRR, hit rate (with example)
 - [ ] Evaluating answers: faithfulness, relevance, LLM-as-judge (with example)
 - [ ] Building a test set from your own documents (with example)
 - [ ] Observability and tracing for RAG apps
