@@ -41,8 +41,8 @@ Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples
 - [x] Part 3 summary page and a "which technique when" decision chart (#27)
 
 ## Part 4: Evaluation and operations (`guide/04-operations`)
-- [x] Evaluating retrieval: recall@k, MRR, hit rate (with example)
-- [ ] Evaluating answers: faithfulness, relevance, LLM-as-judge (with example)
+- [x] Evaluating retrieval: recall@k, MRR, hit rate (with example) (#28)
+- [x] Evaluating answers: faithfulness, relevance, LLM-as-judge (with example)
 - [ ] Building a test set from your own documents (with example)
 - [ ] Observability and tracing for RAG apps
 - [ ] Cost and latency: caching, batching, model choice

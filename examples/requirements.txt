@@ -52,3 +52,6 @@ llama-index-core==0.14.26
 
 # 04-operations/evaluate_retrieval.py uses chromadb (pinned above); --keyword-only needs only the
 # standard library.
+
+# 04-operations/evaluate_answers.py uses openai and pydantic (pinned above), plus chromadb for
+# "run" without --keyword-only.
