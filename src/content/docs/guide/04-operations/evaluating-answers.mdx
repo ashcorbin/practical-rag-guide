@@ -1,0 +1,216 @@
+---
+title: "Evaluating answers: faithfulness, relevance and LLM judges"
+description: How to check whether answers stick to their sources and answer the question, how to let a model do the checking, and how to find out whether you can trust that model.
+sidebar:
+  order: 2
+---
+
+import { Code, Steps } from '@astrojs/starlight/components';
+import demo from '../../../../../examples/04-operations/evaluate_answers.py?raw';
+
+Once [search finds the right facts](/practical-rag-guide/guide/04-operations/evaluating-retrieval/), the next question is
+what the model does with them. Answers are harder to check than search results, because the same fact can be worded in a
+hundred ways. This chapter shows which qualities to check, and how to use a second model as the judge.
+
+## Three questions about an answer
+
+| Quality | Question | Compared with |
+| --- | --- | --- |
+| **Faithfulness** | Is everything in the answer backed by the retrieved sources? | The sources |
+| **Relevance** | Does it answer what was asked? | The question |
+| **Correctness** | Does it agree with the known right answer? | A reference answer |
+
+They sound alike, but they catch different faults. An answer can pass one and fail another:
+
+| | Correct | Wrong |
+| --- | --- | --- |
+| **Faithful** | What you want | The sources were outdated, or about the wrong product. Fix the search or the documents |
+| **Not faithful** | The model added something from memory that happens to be true. Lucky this time | The model made something up or misread the source. Fix the prompt or the model |
+
+The bottom left is the one that people overlook. An answer that's right by luck looks fine in a demo, and the next one
+won't be.
+
+**Faithfulness needs no reference answer.** You only need what the system already has: the sources and the answer. So you
+can check it on real questions in production. Correctness needs a reference, so it's limited to your test set.
+
+With a reference answer, you usually don't need relevance as a separate check. An answer to a different question doesn't
+agree with the reference. Without a reference, ask for relevance separately, because "Our shop opens at nine" can be
+perfectly faithful and no help at all.
+
+## Check what you can in code first
+
+Some checks need no model. They're free, instant and always give the same result:
+
+- **Refusals.** Use a [fixed sentence](/practical-rag-guide/guide/02-pipeline/prompting-with-context/#writing-the-rules)
+  for "not found", and count two mistakes: answering questions that the documents don't cover, and refusing ones they do.
+- **Citations.** Every number has to point to a source that was sent, and
+  [quotes](/practical-rag-guide/guide/02-pipeline/citations/) must appear in it word for word.
+- **Numbers.** Every number in the answer should appear in a source.
+- **Format.** Length limits, language, valid JSON.
+
+For everything about *meaning*, you need a reader.
+
+## A model as judge
+
+Reading every answer yourself gives the best result, but you won't do it after each change. An **LLM judge** is a second
+model call that reads the answer and gives a verdict. These rules make verdicts more reliable:
+
+- **One question per call.** Judge faithfulness and correctness separately. The judge for faithfulness shouldn't see the
+  reference answer, or it will start comparing with that instead of the sources.
+- **Verdicts with names, not grades.** What's the difference between a 3 and a 4 out of 5? Two people won't agree, and a
+  model won't agree with itself. "Supported, contradicted, not in sources" can be explained and checked.
+- **Evidence before verdict.** Have the judge copy the deciding quote first. It then has to look before it decides, and
+  you can see why it decided that way.
+- **Say what doesn't count.** Judges tend to prefer longer answers.
+  [OpenAI's guide to evaluation](https://developers.openai.com/api/docs/guides/evaluation-best-practices) warns about this
+  too, and recommends pass/fail or pairwise comparison for more reliable results.
+- **Pin the judge.** Fix its model and prompt. If you change them, old and new results can't be compared.
+
+### Faithfulness, claim by claim
+
+"Is this answer faithful?" is too coarse for an answer with five statements, of which one is made up. Split it first:
+
+```mermaid
+flowchart LR
+  A[Answer] --> C[Split into<br/>claims]
+  C --> V["Check each claim<br/>against the sources"]
+  V --> R["4 of 5 supported:<br/>faithfulness 0.8"]
+```
+
+The share of supported claims is the usual faithfulness score, for example in
+[Ragas](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/faithfulness/), a well-known evaluation library.
+For a pass/fail decision, be strict: **one** unsupported claim makes the answer unfaithful. A score of 0.8 sounds good,
+but to the user it's an answer with a made-up statement in it.
+
+In code, that's a schema in which the order of the fields matters:
+
+```python title="Claim, then evidence, then verdict"
+class Claim(BaseModel):
+    claim: str = Field(description="One statement from the answer, understandable on its own")
+    quote: str = Field(description="The words from the sources that decide it, or empty if there are none")
+    verdict: Literal["supported", "contradicted", "not in sources"]
+```
+
+The hard part is the borderline cases, so the prompt has to settle them. Does simple arithmetic count as supported? Yes,
+or every price comparison fails. Is "You pay nothing" supported if the source says "up to 48 hours before"? No, because a
+missing condition changes the meaning. Write down such decisions as you meet them.
+
+### Comparing two versions
+
+If you want to know which of two prompts is better, you can show the judge both answers and ask which one it prefers.
+That's easier than giving absolute grades, but the order has an influence. In a
+[well-known study](https://arxiv.org/abs/2306.05685) from 2023, GPT-4 gave the same verdict after swapping the two answers
+in only 65% of the cases, and most of the others favoured whichever came first. Newer models may do better, but the
+remedy is cheap: ask twice with the order swapped, and count a win only if both verdicts agree.
+
+## Judge the judge
+
+A judge is a model, and it makes mistakes. Before you trust its numbers, compare it with a person:
+
+<Steps>
+
+1. Collect 30 to 50 answers, and make sure that a third or more of them are bad. If you don't have enough bad ones, break
+   good ones: change a number, drop a condition, remove a "not".
+2. Label them yourself, without seeing the judge's verdicts.
+3. Run the judge and look at every disagreement. Sometimes you were wrong. Often your rule wasn't clear.
+4. Improve the judge's prompt, and repeat until the remaining mistakes are ones you can live with.
+
+</Steps>
+
+Don't use overall agreement as the measure. If 90% of your answers are good, a judge that always says "good" agrees with
+you 90% of the time and finds nothing. Look at two numbers instead: **how many of the bad answers it caught**, and **how
+many good ones it flagged**.
+
+:::tip[Repeat it now and then]
+Label 20 fresh answers from production every few weeks, and always after changing the judge's model or prompt. Users find
+ways to ask, and models find ways to be wrong, that weren't in your first sample.
+:::
+
+## Run the example
+
+The script has two commands. `calibrate` tests the judge on 14 answers labelled by hand, seven of them unfaithful. `run`
+puts the whole test set from the previous chapter through a small RAG pipeline and sorts the failures by cause.
+
+<Steps>
+
+1. Test a "judge" that only compares numbers. No API key needed:
+
+   ```bash
+   python examples/04-operations/evaluate_answers.py calibrate
+   ```
+
+2. Test a model as judge on the same answers:
+
+   ```bash
+   export OPENAI_API_KEY=...
+   python examples/04-operations/evaluate_answers.py calibrate --live
+   ```
+
+3. Evaluate the pipeline, starting with a few questions:
+
+   ```bash
+   python examples/04-operations/evaluate_answers.py run --limit 5
+   python examples/04-operations/evaluate_answers.py run
+   ```
+
+</Steps>
+
+A full run makes up to three model calls per question. The judge is a larger model than the one that answers, because
+spotting a subtle mistake is harder than writing a short answer. Change them with `JUDGE_MODEL` and `OPENAI_MODEL`.
+
+<Code code={demo} lang="python" title="examples/04-operations/evaluate_answers.py" />
+
+### What the number check finds
+
+This is the output of step 1, shortened:
+
+```text title="evaluate_answers.py calibrate"
+Number check, faithfulness: caught 1 of 7 bad answers, wrongly flagged 1 of 7 good ones
+  missed      a04 Yes, the Ridge 3 is suitable for snow loads.  (a 'not' went missing)
+  missed      a09 You pay nothing.  (the condition is missing)
+  missed      a13 It's the temperature for an average man, about 6 degrees higher …  (lower became higher)
+  …
+  false alarm a03 Yes, the Ridge 3 is 0.8 kg heavier.  (a correct calculation, …)
+```
+
+It catches "three years" where the source says two, and nothing else. A missing "not", a dropped condition and an
+invented extra sentence contain no wrong number. It also flags a correct subtraction. That doesn't make the check
+useless: it's free, so it can run on every answer. But it shows why you need a reader for the rest.
+
+### What to look for in the live runs
+
+- **In step 2,** the numbers should be clearly better than those above. Look closely at a05 (the rule for normal items
+  applied to a sale item) and a09 (the missing condition). If the judge misses them, it's reading too generously.
+- **In step 3,** look at the causes, not at the total. Each one points somewhere else:
+
+| Outcome | Where to look |
+| --- | --- |
+| Search missed the facts | The [decision chart](/practical-rag-guide/guide/03-advanced/summary/#the-decision-chart) in Part 3. The prompt isn't the problem |
+| Gave up although the facts were there | The "not found" rule may be too strict, or the facts are [hard to spot](/practical-rag-guide/guide/03-advanced/ordering-and-trimming/) |
+| Unfaithful: claims without support | Grounding rules in the prompt, or a stronger model |
+| Faithful, but incomplete or wrong | Read the sources: outdated, contradictory, or about something similar |
+| Answered a question the documents don't cover | The "not found" rule, and a [relevance threshold](/practical-rag-guide/guide/02-pipeline/retrieval-basics/#similarity-thresholds-when-to-return-nothing) |
+
+## From test set to production
+
+- **On every change:** run the test set. Because models don't always answer the same way, run important comparisons three
+  times before you believe a small difference.
+- **On live traffic:** judge faithfulness for a random sample, say 1 to 5% of answers. That shows you trends that no test
+  set contains, such as a new product that everyone asks about.
+- **Before the answer is shown:** a faithfulness check can also act as a gate, for example for medical or legal topics.
+  It adds a model call and a wait, so use it only where a wrong answer is worse than a slow one.
+- **User feedback** complements this but doesn't replace it. Few people click "thumbs down", and they can't tell that a
+  friendly, fluent answer is wrong.
+
+The judge reads the same untrusted documents as your main model. Tell it that sources and answers are data, and don't
+let its verdict trigger anything that can't be undone.
+
+## Key takeaways
+
+- Faithfulness compares the answer with its sources, correctness with a known answer. Check both, since an answer can be
+  right by luck or faithful to a wrong source.
+- Use code for refusals, citations, numbers and format. Use a model for meaning.
+- Split answers into claims and have the judge quote its evidence before each verdict. One unsupported claim is a fail.
+- Prefer named verdicts to grades, ask one question per call, and keep the judge fixed between comparisons.
+- Test the judge against your own labels. What counts is how many bad answers it catches and how many good ones it flags.
+- Combine the results with retrieval recall. Only then do you know whether to fix the search or the prompt.
