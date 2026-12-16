@@ -1,0 +1,207 @@
+---
+title: Building a test set from your own documents
+description: How to collect real questions, generate more with a model, filter out the bad ones in code, and review the rest, so your evaluation reflects what users really ask.
+sidebar:
+  order: 3
+---
+
+import { Code, Steps } from '@astrojs/starlight/components';
+import demo from '../../../../../examples/04-operations/build_testset.py?raw';
+
+The last two chapters measured [search](/practical-rag-guide/guide/04-operations/evaluating-retrieval/) and
+[answers](/practical-rag-guide/guide/04-operations/evaluating-answers/) with a ready-made test set. This one shows how to
+make your own. The measurements are only as good as the questions behind them, so it's time well spent.
+
+## Where questions come from
+
+| Source | Strength | Weakness |
+| --- | --- | --- |
+| Logs of your search or chatbot | What people really ask, in their own words | Not available before launch, may contain personal data |
+| Support tickets, emails, forum posts | Real problems, often with a checked answer | Long, and mixed with other topics |
+| People who know the users | They know the tricky cases | Few questions, worded like an expert |
+| A model that reads your documents | Any number, covers every topic | Too neat, too long, too close to the text |
+
+Use them from top to bottom. Real questions come first, however few you have, and generated ones fill the gaps.
+
+### Why generated questions aren't enough
+
+A model that writes a question has the answer in front of it. That shows: it asks in complete sentences, with the
+words of the text, about every part of the documents alike. People type three words, use their own terms, and mostly ask
+about the same few topics.
+
+How much does that matter? [One study from 2026](https://arxiv.org/abs/2609.14579) compared both kinds for the same RAG
+system. Generated questions averaged 15.7 words, real ones 6.8. With generated questions, the right source was in the top
+5 in 82 to 90% of cases. With real ones, it was 53 to 55%. The setup that won on generated questions also wasn't the best
+on real ones.
+
+[Another study](https://arxiv.org/abs/2508.11758) found that generated test sets ranked different *search* settings in
+roughly the same order as human questions did, but were unreliable for comparing different *answering models*.
+
+So generated questions are useful for trying out search settings early on. Don't quote their scores as the quality your
+users get, and replace them with real questions as soon as you can.
+
+## What a good test set contains
+
+- **Several types of question.** At least these four: simple lookups, questions in everyday words, questions that need
+  several facts, and questions your documents *don't* cover. Without the last group, you'll never notice that the system
+  answers everything, right or wrong.
+- **A mix like the real one.** If half of your users ask about returns, so should a good part of the test set. Keep some
+  questions for rare but important topics, such as safety.
+- **Evidence as quotes.** [One short quote per fact](/practical-rag-guide/guide/04-operations/evaluating-retrieval/#what-you-need-questions-and-evidence),
+  so it survives a change of chunking.
+- **The mess.** Typos, missing question marks, two questions in one, the wrong product name. Don't clean it up.
+
+Start with 30 to 50 questions. That's enough to find big problems. Grow it to 100 to 200 when you need to
+[compare setups that are close together](/practical-rag-guide/guide/04-operations/evaluating-retrieval/#is-the-difference-real).
+50 checked questions are worth more than 500 unchecked ones.
+
+## Generate, check, review
+
+```mermaid
+flowchart LR
+  D[Your chunks] --> G["Generate<br/>model"]
+  R[Real questions<br/>as examples] --> G
+  G --> C["Check<br/>code"]
+  C --> H["Review<br/>you"]
+  H --> T[(Test set)]
+  L[Questions<br/>from logs] --> H
+```
+
+Each step removes a different kind of mistake, from cheap to expensive.
+
+### Generate: make it sound like your users
+
+Four things in the prompt make the biggest difference:
+
+- **Show real questions.** Five to ten from your logs or inbox set the tone better than any description.
+- **Ask for one type at a time.** "Write ten questions" gives you ten lookups. A separate prompt per type keeps the mix
+  under control.
+- **Forbid the obvious.** Tell the model that the customer hasn't seen the text, and for reworded questions, that it must
+  avoid the text's important words.
+- **Ask for the evidence first.** If the model picks the quote before it writes the question, the question fits the
+  quote.
+
+Choose the chunks evenly across topics. If you pick at random from the whole index, the longest manual fills half of your
+test set.
+
+### Check: what code can reject
+
+A model's output contains mistakes that code finds in milliseconds:
+
+| Check | Example | Action |
+| --- | --- | --- |
+| Quote isn't in the documents | The model "quoted" a sentence it made up | Reject |
+| Question talks about the text | "According to the text, how should…" | Reject |
+| Nearly the same question twice | "sleeping bag rental price", "price for renting a sleeping bag" | Reject |
+| Quote is in several chunks | "Spare pegs come in packs of ten" is on two product pages | Flag: is the question specific enough? |
+| Question reuses the text's words | More than 70% of its words are in the chunk | Flag: too easy to find |
+| Very long question | More than 20 words | Flag |
+
+### Review: what only you can see
+
+Then read every row. It's less work than it sounds, because the source text is right next to the question. Ask yourself:
+
+<Steps>
+
+1. **Would anyone ask this?** "How many pegs are in a pack?" maybe. "What diameter do the poles have?" hardly.
+2. **Is the answer right and complete?** Models like to forget the condition in the second half of the sentence.
+3. **Is there one quote for every fact in the answer?** If one is missing, recall looks better than it is.
+4. **Is there another chunk that answers it too?** If so, add nothing if it has the same words. If it's worded
+   differently, choose another question, or a correct result will count as a miss.
+5. **Is it really not covered?** For questions without an answer, search your documents before you believe it.
+
+</Steps>
+
+Correct questions freely. Shortening one to what a person would type is the most useful edit you can make.
+
+## Run the example
+
+The repository contains 12 stored candidates with typical mistakes, so you can try checking and reviewing without an API
+key.
+
+<Steps>
+
+1. Check the stored candidates. This writes `review.csv` to the current folder:
+
+   ```bash
+   python examples/04-operations/build_testset.py check
+   ```
+
+2. Open `review.csv` in a spreadsheet, correct what needs correcting, and put `y` or `n` in the *keep* column. Save it
+   as CSV again.
+
+3. Export the rows you kept, and test a search with them:
+
+   ```bash
+   python examples/04-operations/build_testset.py export
+   python examples/04-operations/evaluate_retrieval.py --keyword-only --testset my_testset.jsonl
+   ```
+
+4. Generate new candidates from the example chunks, or from your own with `--chunks your_chunks.jsonl`:
+
+   ```bash
+   export OPENAI_API_KEY=...
+   python examples/04-operations/build_testset.py generate --chunks-per-topic 2
+   python examples/04-operations/build_testset.py check --candidates candidates.jsonl
+   ```
+
+</Steps>
+
+Your own file needs one JSON object per line with `id`, `title` and `text`. The part of the title before the first ` > `
+is used as the topic. Replace the five `REAL_QUESTIONS` at the top of the script with yours before you generate anything.
+
+<Code code={demo} lang="python" title="examples/04-operations/build_testset.py" />
+
+### What the check finds
+
+The output of step 1, shortened:
+
+```text title="build_testset.py check"
+ok      sleeping bag rental price
+look    What does a tent cost per night and how much is the deposit we hold, which you get back when …
+        86% of its words are from the text, so search finds it too easily
+        longer than most real questions
+reject  According to the text, how should the igniter be cleaned?
+        talks about the text, which users can't see
+reject  Can I wash my down bag with normal detergent?
+        quote isn't in any chunk: 'Only use special down soap.'
+look    How much is shipping for small orders?
+        search your documents: is it really not covered?
+…
+9 of 12 left. Open review.csv, correct the rows, put y or n into "keep", then run export.
+```
+
+Three rows need a decision that code can't make:
+
+- The long question about the tent asks for the price *and* the deposit, but only has a quote for the price.
+- "How many pegs in a pack" is answered on two pages with the same words. That's fine here, because both are right.
+- "How much is shipping for small orders?" is marked as not covered. The shipping page says that delivery is free above
+  60 euros, but not what it costs below. So it's a good test: will the system admit that the price is missing, or will it
+  say "free"?
+
+## Keep it alive
+
+- **Add failures.** When a user reports a wrong answer, add the question to the test set before you fix the problem. Then
+  you can see that the fix works, and that the mistake doesn't come back.
+- **Update it with the documents.** If a policy changes from 30 to 14 days, the old quote no longer matches. The
+  evaluation script stops with an error in that case, which is what you want.
+- **Put it under version control**, next to the code. Note which version a result belongs to, because scores from
+  different versions can't be compared.
+- **Set some questions aside** that you never look at while tuning.
+- **Remove personal data.** Names, order numbers and addresses in real questions don't belong in a repository. Replace
+  them with made-up ones of the same form.
+- **Don't put the test set into the index.** It happens more easily than you'd think if the index covers the folder where
+  it's stored. Every question would then find itself.
+
+Tools can do part of this work. [Ragas](https://docs.ragas.io/en/latest/concepts/test_data_generation/rag/), for example,
+generates single-fact and multi-fact questions from your documents and can imitate different kinds of users. The review is
+still up to you.
+
+## Key takeaways
+
+- Start with real questions from logs, tickets and colleagues. Use generated ones to fill gaps.
+- Generated questions are longer and closer to the text than real ones, so scores on them are usually too high.
+- Include four types: lookups, everyday wording, several facts, and questions that aren't covered.
+- Let a model write, code reject and a person decide. The quote check alone removes made-up evidence.
+- Read every question before it goes in. 50 checked ones beat 500 unchecked ones.
+- Keep the test set with the code, and add every reported mistake to it.

@@ -19,6 +19,7 @@ import argparse
 import os
 import re
 from collections import Counter
+from pathlib import Path
 from typing import Literal
 
 from evaluate_retrieval import HERE, build_searches, read_jsonl, score
@@ -145,7 +146,7 @@ def diagnose(test: dict, recall: float, answer: str, claims: list[Claim], correc
     return "search missed the facts" if recall < 1 else "faithful, but incomplete or wrong"
 
 
-def run(limit: int | None, k: int, keyword_only: bool, chunks: dict[str, dict]) -> None:
+def run(tests: list[dict], k: int, keyword_only: bool, chunks: dict[str, dict]) -> None:
     from openai import OpenAI
 
     client = OpenAI()
@@ -153,7 +154,7 @@ def run(limit: int | None, k: int, keyword_only: bool, chunks: dict[str, dict]) 
     searches = build_searches(list(chunks.values()), keyword_only)
     search = searches["bm25+title" if keyword_only else "hybrid"]
     outcomes = Counter()
-    for test in read_jsonl(HERE / "data" / "testset.jsonl")[:limit]:
+    for test in tests:
         ids = search(test["question"])[:k]
         sources = format_sources(ids, chunks)
         answer = client.responses.create(
@@ -182,16 +183,19 @@ def main() -> None:
     sub = commands.add_parser("calibrate", help="compare the judge with labels from a person")
     sub.add_argument("--live", action="store_true", help="use a model as judge")
     sub = commands.add_parser("run", help="answer and judge the test set (needs an API key)")
+    sub.add_argument("--testset", type=Path, default=HERE / "data" / "testset.jsonl")
     sub.add_argument("--limit", type=int, help="only the first N questions")
     sub.add_argument("--k", type=int, default=3)
     sub.add_argument("--keyword-only", action="store_true", help="skip the embedding model")
+    for sub in commands.choices.values():
+        sub.add_argument("--chunks", type=Path, default=HERE / "data" / "chunks.jsonl")
     args = parser.parse_args()
 
-    chunks = {c["id"]: c for c in read_jsonl(HERE / "data" / "chunks.jsonl")}
+    chunks = {c["id"]: c for c in read_jsonl(args.chunks)}
     if args.command == "calibrate":
         calibrate(args.live, chunks)
     else:
-        run(args.limit, args.k, args.keyword_only, chunks)
+        run(read_jsonl(args.testset)[:args.limit], args.k, args.keyword_only, chunks)
 
 
 if __name__ == "__main__":
