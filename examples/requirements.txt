@@ -49,3 +49,6 @@ langchain-classic==1.1.0
 llama-index-core==0.14.26
 
 # 03-advanced/query_routing.py uses chromadb, numpy, openai and pydantic (pinned above).
+
+# 04-operations/evaluate_retrieval.py uses chromadb (pinned above); --keyword-only needs only the
+# standard library.
