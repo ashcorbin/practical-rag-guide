@@ -1,0 +1,204 @@
+---
+title: "Part 3 summary: which technique when"
+description: A decision chart that leads from a wrong answer to the technique that fixes it, plus the order the techniques run in, what each one costs, and a recap of Part 3.
+sidebar:
+  order: 10
+---
+
+import { Card, CardGrid, Steps } from '@astrojs/starlight/components';
+
+Part 3 covered nine ways to improve retrieval. You won't need all of them. This page helps you find the one that fixes
+the failure in front of you, and shows how the techniques fit together when you use several.
+
+## Start with a failed question
+
+It's tempting to pick a technique because it sounds good. Pick it because of a question your system gets wrong instead.
+Take one, find the chunk that should have answered it, and ask where that chunk got lost:
+
+<Steps>
+
+1. **Is the answer in the index?** Search the stored text for a phrase from the right passage. If it isn't there, or it's
+   garbled or cut in half, no technique from Part 3 will help. Go back to
+   [loading](/practical-rag-guide/guide/02-pipeline/loading-documents/) and
+   [chunking](/practical-rag-guide/guide/02-pipeline/chunking/).
+2. **Is it among the top 50 results?** Run the search with a large *k* and look for the chunk.
+3. **Is it among the chunks in the prompt?** That's usually the top 3 to 5.
+4. **Did the model use it?** Read the exact prompt that was sent, then the answer.
+
+</Steps>
+
+The first "no" tells you where in the chart you'll end up. If the answer is spread over several chunks, look for each of
+them.
+
+## The decision chart
+
+```mermaid
+flowchart TB
+  A{Is the answer<br/>in one place?} -->|"no"| M[Chart B:<br/>several searches]
+  A -->|"yes"| B{Right chunk in<br/>the top 50?}
+  B -->|"no"| W[Chart A:<br/>find the chunk]
+  B -->|"yes"| C{In the<br/>top 5?}
+  C -->|"no"| RR[Reranking]
+  C -->|"yes"| D{Enough text<br/>around it?}
+  D -->|"no"| SB[Small-to-big]
+  D -->|"yes"| OT[Trim, order,<br/>check the prompt]
+```
+
+**Chart A: the chunk is in the index, but search doesn't find it.** Compare the question with the chunk. Why don't they
+match?
+
+```mermaid
+flowchart LR
+  W{Why was<br/>it missed?}
+  W -->|"exact term or code"| HY[Hybrid search]
+  W -->|"different wording"| QR[Query rewriting,<br/>expansion, HyDE]
+  W -->|"wrong product or date"| MF[Metadata filter]
+  W -->|"wrong document"| HI[Heading paths,<br/>document summaries]
+  W -->|"wrong source searched"| RT[Query routing]
+```
+
+**Chart B: no single chunk holds the answer.** What kind of question is it?
+
+```mermaid
+flowchart LR
+  M{What does<br/>it need?}
+  M -->|"several independent facts"| DEC[Decomposition]
+  M -->|"facts that build<br/>on each other"| AG[Multi-step or<br/>agentic retrieval]
+  M -->|"a theme across<br/>many documents"| SUM[Summaries,<br/>map and reduce]
+  M -->|"a count or a total"| DB[Database query]
+```
+
+One failed question is an anecdote. Do this for 20 or 30 of them, count which technique each one ends at, and
+start with the most common.
+
+## Technique by technique
+
+| Symptom | Technique | Chapter |
+| --- | --- | --- |
+| Users and documents use different words | Rewriting, multi-query, HyDE | [Query rewriting](/practical-rag-guide/guide/03-advanced/query-rewriting/) |
+| Product codes, error numbers or names aren't found | BM25 next to vectors, merged with RRF | [Hybrid search](/practical-rag-guide/guide/03-advanced/hybrid-search/) |
+| The right chunk is found, but at rank 14 | A cross-encoder over the top 20 to 50 | [Reranking](/practical-rag-guide/guide/03-advanced/reranking/) |
+| Results ignore "under 400 euros" or "since May" | Filters, set by the app or taken from the question | [Metadata filtering](/practical-rag-guide/guide/03-advanced/metadata-filtering/) |
+| The right sentence, but the condition next to it is missing | Sentence window or parent document | [Small-to-big](/practical-rag-guide/guide/03-advanced/small-to-big/) |
+| The right section, but from the wrong manual | Heading path in each chunk, then two-step search | [Hierarchical indexes](/practical-rag-guide/guide/03-advanced/hierarchical-indexes/) |
+| The answer is in another system | Rules, examples or a model as router | [Query routing](/practical-rag-guide/guide/03-advanced/query-routing/) |
+| Everything needed is in the prompt, and the answer is still wrong | Fewer chunks, better order | [Ordering and trimming](/practical-rag-guide/guide/03-advanced/ordering-and-trimming/) |
+| The second search depends on the result of the first | Fixed steps, check and retry, or an agent | [Agentic retrieval](/practical-rag-guide/guide/03-advanced/agentic-retrieval/) |
+
+## What each one costs
+
+The techniques differ a lot in what you pay for them, and when:
+
+| Technique | Work when indexing | Work per question | Effort to maintain |
+| --- | --- | --- | --- |
+| Metadata filter set by the app | Store the fields | None | Low |
+| Heading path in each chunk | Embed again, once | None | Low |
+| Trimming and ordering | None | Practically none | Low |
+| Small-to-big | Store positions or parents | A quick lookup, more prompt tokens | Low |
+| Hybrid search | A second index | One keyword search, running in parallel | Medium: tokenizer and weights |
+| Reranking | None | One model run per candidate | Low |
+| Rewriting, multi-query, HyDE | None | One model call before the search | Medium: prompts and glossary |
+| Self-querying | Store the fields | One model call before the search | Medium: the schema |
+| Query routing | One index per source | None to one model call | Medium: routes and examples |
+| Summary index | One model call per document | One extra vector search | High: summaries must stay up to date |
+| Agentic retrieval | None | Several model calls, one after another | High: limits, tools, testing of whole runs |
+
+The table is sorted roughly by total effort. That's also a sensible order to try things in, as long as the chart says
+they fit your problem.
+
+## How they fit together
+
+When you combine techniques, the order in which they run is mostly fixed: prepare the question, search widely,
+narrow down, then prepare the context.
+
+```mermaid
+flowchart TB
+  Q[Question] --> RT[Route<br/>which source?]
+  RT --> QT[Transform the query<br/>rewrite, extract filters]
+  QT --> S["Search with filters<br/>vectors + BM25, top 50"]
+  S --> F[Fuse<br/>RRF]
+  F --> R["Rerank<br/>50 to 5"]
+  R --> X[Expand<br/>small-to-big]
+  X --> T[Trim and order]
+  T --> P[Prompt]
+  P -. "something missing:<br/>check and retry" .-> QT
+```
+
+Three rules keep such a pipeline healthy:
+
+- **Add one thing at a time, and measure.** If you add hybrid search and a reranker together and the results improve, you
+  don't know whether you need both.
+- **Every stage can lose the answer, and no later stage gets it back.** Be generous at the start (top 50, several
+  routes) and strict at the end.
+- **Remove what doesn't help.** A technique that doesn't improve your test results still costs latency, money and
+  attention. Test again without it after big changes, such as a new embedding model.
+
+### A good second version
+
+If your first version is the [pipeline from Part 2](/practical-rag-guide/guide/02-pipeline/summary/) and you want a
+general upgrade before you've collected failures, this combination is a reasonable bet for most document collections:
+heading paths in each chunk, filters set by the app, hybrid search, and a reranker. It makes no language model calls
+before the answer, so it stays fast and predictable.
+
+Treat it as a starting point to measure against, not as the answer.
+
+## Terms introduced in Part 3
+
+| Term | Meaning |
+| --- | --- |
+| Query rewriting | Turning the user's words into a better search query |
+| HyDE | Searching with a made-up answer instead of the question |
+| Decomposition | Splitting a question into sub-questions that are searched separately |
+| BM25 | A keyword ranking formula that rewards rare words and corrects for length |
+| Reciprocal rank fusion (RRF) | Merging ranked lists by position instead of by score |
+| Cross-encoder | A model that reads question and chunk together and scores how well they match |
+| Self-querying | Letting a model extract filter values from the question |
+| Parent document | The larger section that is returned when one of its small chunks matches |
+| Summary index | An index of document summaries, used to choose where to search |
+| Router | The step that decides which source or sources to search |
+| Distractor | A passage that looks relevant but doesn't hold the answer |
+| Multi-hop question | A question where one search depends on the result of another |
+| Agent | A model that uses tools in a loop and decides on the next step itself |
+
+## Check yourself
+
+1. The right chunk is at rank 14 of 50, and you send the top 5. Which technique do you try first, and why not a better
+   prompt? ([Retrieve wide, rerank narrow](/practical-rag-guide/guide/03-advanced/reranking/#retrieve-wide-rerank-narrow))
+2. The right chunk isn't in the top 50 at all. Why won't a reranker help?
+   ([How many candidates](/practical-rag-guide/guide/03-advanced/reranking/#how-many-candidates))
+3. Users search for error code "E-1042" and get articles about other errors. What's missing?
+   ([What each search misses](/practical-rag-guide/guide/03-advanced/hybrid-search/#what-each-search-misses))
+4. Why must access rules never be part of a self-query?
+   ([Access control belongs in code](/practical-rag-guide/guide/03-advanced/metadata-filtering/#access-control-belongs-in-code))
+5. A router isn't sure where to send a question. What should happen?
+   ([Combine them, and fail safely](/practical-rag-guide/guide/03-advanced/query-routing/#combine-them-and-fail-safely))
+6. "Is the Ridge 3 lighter than the Ridge 2, and can I rent either?" Does that need an agent?
+   ([Questions that need a second search](/practical-rag-guide/guide/03-advanced/agentic-retrieval/#questions-that-need-a-second-search))
+
+## Where Part 4 goes next
+
+This page said "measure" a lot. Part 4 explains how, and covers what it takes to run a RAG system for real users.
+
+<CardGrid>
+  <Card title="Measure retrieval and answers" icon="approve-check">
+    Recall, MRR and hit rate for search. Faithfulness and relevance for answers.
+  </Card>
+  <Card title="Build a test set" icon="list-format">
+    Questions from your own documents, with known answers, that you can run after every change.
+  </Card>
+  <Card title="Run it" icon="rocket">
+    Tracing, cost and latency, and a checklist for going live.
+  </Card>
+  <Card title="Keep it safe" icon="warning">
+    Prompt injection through documents, access control and personal data.
+  </Card>
+</CardGrid>
+
+## Key takeaways
+
+- Start from failed questions, not from techniques. Find out where the right chunk got lost, and fix that stage.
+- Missing from the index: Part 2. Missing from the top 50: query, hybrid search or filters. Missing from the top 5:
+  reranking. In the prompt but misused: more surrounding text, fewer chunks, better order.
+- Filters, heading paths and trimming cost almost nothing. Summary indexes and agents cost the most.
+- Combined, the stages run in this order: route, transform, search, fuse, rerank, expand, trim.
+- Add one technique at a time, keep it only if it improves your test results, and remove it when it stops helping.

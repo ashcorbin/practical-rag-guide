@@ -37,8 +37,8 @@ Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples
 - [x] Summary and hierarchical indexes for long documents (#23)
 - [x] Query routing across multiple indexes (with example) (#24)
 - [x] Lost in the middle: ordering and trimming context (#25)
-- [x] Multi-step and agentic retrieval
-- [ ] Part 3 summary page and a "which technique when" decision chart
+- [x] Multi-step and agentic retrieval (#26)
+- [x] Part 3 summary page and a "which technique when" decision chart
 
 ## Part 4: Evaluation and operations (`guide/04-operations`)
 - [ ] Evaluating retrieval: recall@k, MRR, hit rate (with example)
