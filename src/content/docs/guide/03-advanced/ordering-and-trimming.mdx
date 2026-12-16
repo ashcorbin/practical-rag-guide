@@ -1,0 +1,206 @@
+---
+title: "Lost in the middle: ordering and trimming context"
+description: How the number and order of retrieved chunks affects the answer, how to trim to a token budget, how to order what's left, and how to test whether position matters for your model.
+sidebar:
+  order: 8
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Search and reranking give you a list of good candidates. Two decisions remain before the model sees them: how many to
+keep, and in which order. The first one usually matters more, although the second one is more famous.
+
+## What "lost in the middle" means
+
+In 2023, [Liu and colleagues](https://arxiv.org/abs/2307.03172) gave models a question and up to 30 passages, of which
+exactly one held the answer. Then they moved that passage around. Accuracy followed a U-shape: best when the passage came
+first or last, worst when it was in the middle. GPT-3.5-Turbo's accuracy could drop by more than 20%. In the worst
+positions, it did worse than with no passages at all.
+
+Models have changed a lot since, and newer studies give a more detailed picture:
+
+| Study | Setup | Finding |
+| --- | --- | --- |
+| [Lost in the Middle](https://arxiv.org/abs/2307.03172) (2023) | One relevant passage among 10 to 30 | Strong position effect. In a separate test with a real retriever, going from 20 to 50 passages gained two models only about 1 to 1.5% |
+| [Context Rot](https://trychroma.com/research/context-rot) (2025) | 18 models, one fact hidden in long text | Position made no notable difference for this task, but longer input and similar-looking wrong passages hurt |
+| [Do RAG Systems Really Suffer From Positional Bias?](https://arxiv.org/abs/2505.15561) (2025) | Real search results instead of hand-placed passages | Clever ordering did no better than shuffling. Over 60% of questions had at least one highly distracting passage in the top 10 |
+
+Why would the effect shrink with real search results? Because relevant passages aren't alone. Search brings back text
+that's *close* to the answer but wrong, such as the returns policy for another country. These **distractors** land near
+the top together with the right passage. An ordering that favours the top ranks favours them too.
+
+In practice, this gives you an order of work:
+
+1. **Remove what doesn't help.** Every chunk you cut is one fewer distractor, and no model has a middle in three chunks.
+2. **Then order what remains.** It's free, so do it, but don't expect much from it.
+3. **Test it on your model**, because the size of both effects differs between models.
+
+## Trimming: send less
+
+*k* is a guess about how many chunks an average question needs. Trimming replaces it with a decision per question:
+
+```mermaid
+flowchart LR
+  R[Reranked<br/>candidates] --> A[Cut by<br/>relevance]
+  A --> B[Drop<br/>near-duplicates]
+  B --> C[Limit per<br/>document]
+  C --> D[Fit the<br/>token budget]
+  D --> E[Order]
+  E --> F[Number<br/>and format]
+```
+
+- **Cut by relevance.** Drop everything below a minimum score. This step adapts to the question: one
+  keeps two chunks, the next one seven. Use [reranker scores](/practical-rag-guide/guide/03-advanced/reranking/#reading-the-scores)
+  if you have them, since they separate good from bad more clearly than embedding distances.
+- **Drop near-duplicates.** The same paragraph from two versions of a document uses the budget twice. If the copies
+  differ in one number, the model also has to guess which is right, so keep the newer one.
+- **Limit per document.** At most three chunks from one source, for example, so a long document can't push out all
+  others. Skip this step if your answers usually come from a single document.
+- **Fit the budget.** Go down the list by score and add chunks while there's room.
+
+```python title="Trim, best chunks first"
+def words(text: str) -> set[str]:
+    return set(text.lower().split())
+
+
+def is_duplicate(text: str, kept: list[dict], limit: float = 0.8) -> bool:
+    """True if the word sets of two chunks overlap by at least `limit` (Jaccard similarity)."""
+    new = words(text)
+    return any(
+        len(new & words(chunk["text"])) >= limit * len(new | words(chunk["text"])) for chunk in kept
+    )
+
+
+def trim(chunks: list[dict], min_score: float, budget: int, count_tokens, per_doc: int = 3) -> list[dict]:
+    """chunks: dicts with 'text', 'score' and 'doc_id'. Returns the ones to send, best first."""
+    kept, used = [], 0
+    for chunk in sorted(chunks, key=lambda c: c["score"], reverse=True):
+        if chunk["score"] < min_score:
+            break  # sorted, so everything after this is worse
+        cost = count_tokens(chunk["text"])
+        from_same_doc = sum(c["doc_id"] == chunk["doc_id"] for c in kept)
+        if used + cost > budget or from_same_doc >= per_doc or is_duplicate(chunk["text"], kept):
+            continue
+        kept.append(chunk)
+        used += cost
+    return kept
+```
+
+When two chunks are near-duplicates, this keeps the one with the higher score. To prefer the newer one, compare their
+`updated` dates instead.
+
+If nothing is left, don't fill the prompt with weak chunks. Use the
+["not found" reply](/practical-rag-guide/guide/02-pipeline/retrieval-basics/#similarity-thresholds-when-to-return-nothing).
+
+### Setting the budget
+
+The context window is the upper limit, not the target. A good budget for sources is the smallest one that still holds
+the answer:
+
+<Steps>
+
+1. Take your test questions and note how many tokens the chunks that are really needed take up.
+2. Choose a budget that covers about 95% of them, and leave room for labels such as title and date.
+3. Check that the total of instructions, history, sources, question and answer fits the window, with a margin.
+
+</Steps>
+
+For `count_tokens`, use your provider's own counter for exact numbers. OpenAI has an
+[endpoint for counting input tokens](https://developers.openai.com/api/docs/guides/token-counting), and other providers
+offer something similar. Calling an API once per chunk is slow, though, so count when you index and store the number in
+the chunk's metadata. `len(text) // 4` is good enough for a rough limit on English text. It's often too low for other
+languages, code and tables.
+
+### Shortening chunks instead of dropping them
+
+Sometimes a chunk is needed, but only two of its twenty sentences are. You can score each sentence with the reranker and
+keep the best ones, or have a small model copy out the relevant sentences. This is called *contextual compression*.
+
+It saves tokens but adds a step that can fail: "This doesn't apply to sale items" is easily cut, although it changes the
+answer. Keep whole paragraphs where you can, and have the model copy, never rephrase, so that citations still match the
+source. If you need this often, your chunks are probably too large. See
+[small-to-big retrieval](/practical-rag-guide/guide/03-advanced/small-to-big/) for a cleaner solution.
+
+## Ordering what's left
+
+| Order | Looks like (1 = most relevant) | Good for |
+| --- | --- | --- |
+| Best first | 1 2 3 4 5 | The default. Simple, and the strongest chunk has a strong position |
+| Best at both ends | 1 3 5 4 2 | Ten or more chunks, if a test shows that your model neglects the middle |
+| Document order | By position in the source | Several chunks from one text: instructions, contracts, stories |
+| By date | Oldest to newest | Histories, such as a ticket with all its replies |
+
+"Best at both ends" deals the chunks out alternately to the front and the back, so the weakest ones meet in the middle:
+
+```python title="Strongest chunks at the edges"
+def best_at_both_ends(ranked: list) -> list:
+    """[1, 2, 3, 4, 5] -> [1, 3, 5, 4, 2]"""
+    return ranked[::2] + ranked[1::2][::-1]
+```
+
+LlamaIndex has this idea built in as
+[`LongContextReorder`](https://developers.llamaindex.ai/python/examples/node_postprocessor/longcontextreorder/), which you
+add as a node postprocessor. With an even number of chunks, its version puts the strongest one last rather than first.
+
+Document order is underrated. Step 4 before step 2 is confusing for a model too. A good compromise is to group chunks by
+document, sort the *groups* by their best score, and sort by position *within* each group:
+
+```python title="Group by document, keep the reading order inside"
+def by_document(ranked: list[dict]) -> list[dict]:
+    """ranked: best first, each with 'doc_id' and 'position' (its place in the document)."""
+    first_seen = {}
+    for rank, chunk in enumerate(ranked):
+        first_seen.setdefault(chunk["doc_id"], rank)
+    return sorted(ranked, key=lambda c: (first_seen[c["doc_id"]], c["position"]))
+```
+
+:::caution[Number the sources last]
+Assign the citation numbers `[1]`, `[2]`, … after trimming and ordering. If you number first and reorder later, a mapping
+built from the old list sends users to the wrong source. Nothing crashes, so it's easy to miss.
+:::
+
+## Test it on your model
+
+Whether the middle is a problem for you takes one small experiment to find out. Take 20 or more questions with a known
+answer and a known correct chunk. Build the same prompt several times and change only the position of that chunk:
+
+```python title="A position test"
+def position_test(cases: list[dict], answer, is_correct, positions=(0.0, 0.25, 0.5, 0.75, 1.0)):
+    """cases: 'question', 'gold' (the right chunk), 'others' (wrong ones), 'expected'.
+
+    answer(question, chunks) runs your prompt; is_correct(reply, expected) checks the result.
+    """
+    for position in positions:
+        correct = 0
+        for case in cases:
+            index = round(position * len(case["others"]))
+            chunks = case["others"][:index] + [case["gold"]] + case["others"][index:]
+            correct += is_correct(answer(case["question"], chunks), case["expected"])
+        print(f"{position:4.0%} into the context: {correct}/{len(cases)} correct")
+```
+
+Two details decide whether the result means anything:
+
+- **Use real distractors.** Fill `others` with the chunks your search returned for that question, without the right one.
+  Random chunks are too easy to ignore and make every model look good.
+- **Test your real length.** If you send 8 chunks, test with 8. A result for 100 chunks says little about your system.
+
+Then run it a second time with half as many distractors. If accuracy rises more from that than from the best position,
+spend your time on trimming, not ordering. With only 20 questions, a difference of one or two is noise.
+
+## Where the rest of the prompt goes
+
+Order also matters for the parts around the sources. Put instructions first, sources next, and the
+[question last](/practical-rag-guide/guide/02-pipeline/prompting-with-context/#order-and-placement). If the sources are
+long, repeat the one rule that matters most in a single line after them, for example "Answer only from the sources
+above". By then, the original rule is thousands of tokens away.
+
+## Key takeaways
+
+- Models can overlook information in the middle of a long context. How much depends on the model, the length and the task.
+- Passages that look right but aren't do more harm in real RAG systems than position, so remove before you reorder.
+- Trim per question: relevance cut-off, near-duplicates, limit per document, then a token budget.
+- Best first is a good default order. Keep reading order within a document, and put the best at both ends only for long
+  contexts where a test shows a benefit.
+- Number sources after ordering them, or citations will point to the wrong place.
+- A position test with your own questions and real distractors settles the question for your model.

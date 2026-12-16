@@ -35,8 +35,8 @@ Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples
 - [x] Metadata filtering and self-querying retrieval (with example) (#21)
 - [x] Small-to-big retrieval: sentence window and parent documents (with example) (#22)
 - [x] Summary and hierarchical indexes for long documents (#23)
-- [x] Query routing across multiple indexes (with example)
-- [ ] Lost in the middle: ordering and trimming context
+- [x] Query routing across multiple indexes (with example) (#24)
+- [x] Lost in the middle: ordering and trimming context
 - [ ] Multi-step and agentic retrieval
 - [ ] Part 3 summary page and a "which technique when" decision chart
 
