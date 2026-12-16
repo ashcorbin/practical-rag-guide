@@ -55,3 +55,5 @@ llama-index-core==0.14.26
 
 # 04-operations/evaluate_answers.py uses openai and pydantic (pinned above), plus chromadb for
 # "run" without --keyword-only.
+
+# 04-operations/build_testset.py uses pydantic, and openai for "generate" (both pinned above).
