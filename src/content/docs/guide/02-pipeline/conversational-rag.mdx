@@ -91,8 +91,8 @@ Rewriting is the most common approach, but not the only one:
 - **Embed the last few messages together.** No extra model call, but old topics leak into every search, and long
   inputs blur the vector.
 - **Let the model decide when to search.** Give the answering model a search tool and let it write its own query
-  when it needs one. This handles follow-ups naturally and is the starting point for the agentic retrieval chapter
-  in Part 3. It costs more calls and is harder to test.
+  when it needs one. This handles follow-ups naturally and is the starting point for the
+  [agentic retrieval](/practical-rag-guide/guide/03-advanced/agentic-retrieval/) chapter in Part 3. It costs more calls and is harder to test.
 - **Retrieve with both** the raw message and the rewrite, and merge the results. A cheap safety net when the rewrite
   sometimes drifts.
 
