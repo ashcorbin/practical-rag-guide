@@ -164,8 +164,8 @@ the number of documents. To estimate it before you start:
 
 </Steps>
 
-A small model is usually good enough for retrieval summaries, and since nobody is waiting for the result, a batch API
-can lower the price. At query time, two-step search adds one quick vector search and no model call.
+A small model is usually good enough for retrieval summaries, and since nobody is waiting for the result, a [batch
+API](/practical-rag-guide/guide/04-operations/cost-and-latency/#batching-for-work-that-nobody-waits-for) can lower the price. At query time, two-step search adds one quick vector search and no model call.
 
 When documents change, work upwards: chunks first, then the section summary, then the document summary. With grouped
 trees such as RAPTOR that's harder, because one changed chunk can affect several groups. Many teams simply rebuild the

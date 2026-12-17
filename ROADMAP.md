@@ -44,8 +44,8 @@ Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples
 - [x] Evaluating retrieval: recall@k, MRR, hit rate (with example) (#28)
 - [x] Evaluating answers: faithfulness, relevance, LLM-as-judge (with example) (#29)
 - [x] Building a test set from your own documents (with example) (#30)
-- [x] Observability and tracing for RAG apps
-- [ ] Cost and latency: caching, batching, model choice
+- [x] Observability and tracing for RAG apps (#31)
+- [x] Cost and latency: caching, batching, model choice
 - [ ] Security: prompt injection through documents, access control, PII
 - [ ] Production checklist
 - [ ] Part 4 summary page

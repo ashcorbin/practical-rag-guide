@@ -166,7 +166,7 @@ small:
 - Use a **small, fast model** for transformations. Rewriting and expansion are easy tasks.
 - **Run calls in parallel** when you use more than one technique. The rewrite, the expansions and the hypothetical
   answer don't depend on each other.
-- **Cache transformations** for repeated questions. Popular questions repeat more often than you'd expect.
+- **[Cache](/practical-rag-guide/guide/04-operations/cost-and-latency/#caching-dont-do-the-same-work-twice) transformations** for repeated questions. Popular questions repeat more often than you'd expect.
 - **Skip the step when it can't help**: very short lookups, exact identifiers, and questions whose original
   search already returns a close match (a distance well under your threshold).
 
