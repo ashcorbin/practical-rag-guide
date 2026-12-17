@@ -8,7 +8,7 @@ sidebar:
 import { Code, Steps } from '@astrojs/starlight/components';
 import demo from '../../../../../examples/04-operations/evaluate_retrieval.py?raw';
 
-If the right chunk isn't in the prompt, no model can give the right answer. So measure search on its own first. It's
+If the right [chunk](/practical-rag-guide/reference/glossary/#chunk) isn't in the prompt, no model can give the right answer. So measure search on its own first. It's
 cheap, takes seconds, needs no language model, and gives the same result every time.
 
 ## Why not just test the answers?
@@ -31,7 +31,7 @@ This chapter is about the first measurement. The second one follows in the
 
 ## What you need: questions and evidence
 
-A test set for retrieval is a list of questions, each with the passages that answer it. 20 to 50 questions are enough to
+A [test set](/practical-rag-guide/reference/glossary/#test-set) for retrieval is a list of questions, each with the passages that answer it. 20 to 50 questions are enough to
 start, and a later chapter shows how to [build your own](/practical-rag-guide/guide/04-operations/building-a-test-set/). Here's one entry:
 
 ```json title="One line of testset.jsonl (wrapped for reading)"
@@ -89,14 +89,14 @@ For most RAG systems, **recall@k at your real *k*** is the number to watch. The 
 rank 1 or rank 3 makes much less difference than being there or not.
 
 You may also come across **precision@k**, the share of the top *k* that is useful. It's low by nature if only one chunk
-holds the answer: at best 0.2 for *k* = 5. Counting the tokens you send is usually a better way to watch for clutter.
+holds the answer: at best 0.2 for *k* = 5. Counting the [tokens](/practical-rag-guide/reference/glossary/#token) you send is usually a better way to watch for clutter.
 **nDCG** is for grades of relevance, such as "perfect", "useful" and "related". It's worth the effort only if you have
 such grades. Libraries like [ranx](https://github.com/AmenRa/ranx) calculate all of these and include statistical tests.
 
 ## Run the example
 
 The data folder has 24 chunks from an outdoor shop and 23 questions, of which 20 have an answer in the chunks. The script
-tests four searches: BM25 on the text alone, BM25 with the heading path in front, vectors, and both combined. The search
+tests four searches: [BM25](/practical-rag-guide/reference/glossary/#bm25) on the text alone, BM25 with the heading path in front, vectors, and both combined. The search
 code comes from the [hybrid search chapter](/practical-rag-guide/guide/03-advanced/hybrid-search/).
 
 <Steps>
@@ -107,7 +107,7 @@ code comes from the [hybrid search chapter](/practical-rag-guide/guide/03-advanc
    python examples/04-operations/evaluate_retrieval.py --keyword-only
    ```
 
-2. Add vector and hybrid search. Chroma downloads a small embedding model the first time:
+2. Add vector and [hybrid search](/practical-rag-guide/reference/glossary/#hybrid-search). Chroma downloads a small [embedding](/practical-rag-guide/reference/glossary/#embedding) model the first time:
 
    ```bash
    python examples/04-operations/evaluate_retrieval.py
@@ -182,7 +182,7 @@ third of your questions, don't look at them while tuning, and check the winner o
 
 ## Make it a habit
 
-- **Run it on every change** to chunking, embedding model, search settings or query rewriting. It takes seconds, so it
+- **Run it on every change** to chunking, embedding model, search settings or [query rewriting](/practical-rag-guide/reference/glossary/#query-rewriting). It takes seconds, so it
   can run in CI and fail the build when recall drops below a limit you choose.
 - **Test what runs in production.** If you rewrite questions or apply filters before searching, the test must do so too.
 - **Watch the size of the index.** Recall usually drops as documents are added, because there's more to confuse the right

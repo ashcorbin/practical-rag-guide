@@ -21,7 +21,7 @@ into its weights, the numbers that make up the model. That creates three gaps yo
 - **It goes stale.** Anything that changed after the training cutoff is missing or wrong.
 - **It can't show its work.** When a model answers from memory, there is no document you can point to and check.
   If it doesn't know, it may still produce a fluent, confident answer that is simply made up. This is called
-  *hallucination*, and the next page looks at it in detail.
+  *[hallucination](/practical-rag-guide/reference/glossary/#hallucination)*, and the next page looks at it in detail.
 
 You could try to fix the first two by training the model further on your documents. That is slow, costs money
 every time the documents change, and still doesn't give you sources. RAG takes a different route: leave the model
@@ -35,14 +35,14 @@ they change) so they can be searched quickly.
 <Steps>
 
 1. **Retrieve.** Take the user's question and search your documents for the passages most likely to contain the
-   answer. Usually this means comparing *embeddings*, lists of numbers that capture the meaning of a piece of text.
+   answer. Usually this means comparing *[embeddings](/practical-rag-guide/reference/glossary/#embedding)*, lists of numbers that capture the meaning of a piece of text.
    Part 1 covers them in their own chapter.
 
 2. **Augment.** Build a prompt that contains the question *and* the passages you found, along with instructions such
    as "answer only from the sources below and say so if they don't contain the answer".
 
 3. **Generate.** Send that prompt to the LLM. Its answer is now based on text you supplied, which you can show
-   next to the answer as citations.
+   next to the answer as [citations](/practical-rag-guide/reference/glossary/#citation).
 
 </Steps>
 

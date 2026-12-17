@@ -20,7 +20,7 @@ A search without the filter then simply covers everything.
 
 Separate destinations make sense when the sources really work differently:
 
-- **Different retrieval settings.** Source code, contracts and chat logs may need different chunking, embedding models
+- **Different retrieval settings.** Source code, contracts and chat logs may need different chunking, [embedding](/practical-rag-guide/reference/glossary/#embedding) models
   or search types.
 - **Different owners or strict separation.** For example, HR documents that must not share a system with public ones.
 - **Not a vector index at all.** "Where is my order?" needs an API call, and "How many tents did we sell in May?" needs a
@@ -64,7 +64,7 @@ Keep rules to cases that are practically certain, and let them stay silent other
 ### Example questions
 
 Write or collect 10 to 20 typical questions per route and embed them once. A new question goes to the route with the
-closest example. Two thresholds turn that into an honest router:
+closest example. Two [thresholds](/practical-rag-guide/reference/glossary/#threshold) turn that into an honest router:
 
 - **Minimum similarity:** is the question close to *any* example? If not, it may be off-topic, or a kind of question you
   haven't seen.
@@ -107,7 +107,7 @@ The three work best in sequence, from cheapest to most expensive. Each one eithe
 </Steps>
 
 Step 4 matters because the two possible mistakes don't cost the same. Searching one index too many costs a few
-milliseconds and some irrelevant chunks. Searching the wrong one makes the right answer impossible to find, and the user
+milliseconds and some irrelevant [chunks](/practical-rag-guide/reference/glossary/#chunk). Searching the wrong one makes the right answer impossible to find, and the user
 is told "I couldn't find that", although it's in your documents. When in doubt, search more.
 
 If searching everything is fast enough and the results are good, you might not need a router for your indexes at all.
@@ -143,7 +143,7 @@ what was found.
 
 <Steps>
 
-1. Run the test set with rules, examples and the fallback. No API key needed, but Chroma downloads a small embedding
+1. Run the [test set](/practical-rag-guide/reference/glossary/#test-set) with rules, examples and the fallback. No API key needed, but Chroma downloads a small embedding
    model the first time:
 
    ```bash

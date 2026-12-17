@@ -16,7 +16,7 @@ highest-impact settings in the whole pipeline.
 
 You could embed each document whole. In practice that works badly, for three reasons:
 
-- **Embedding models have an input limit.** Text past the limit is silently cut off, so the end of a long document
+- **[Embedding](/practical-rag-guide/reference/glossary/#embedding) models have an input limit.** Text past the limit is silently cut off, so the end of a long document
   never makes it into its vector.
 - **One vector can't hold many topics.** A single embedding for a 30-page handbook is a blurry average of
   everything in it. It won't sit close to a specific question about stove safety.
@@ -31,7 +31,7 @@ make sense on their own**.
 
 Two numbers control most chunkers:
 
-- **Chunk size** is the maximum length of a chunk. Production systems usually count it in tokens, because that's
+- **Chunk size** is the maximum length of a chunk. Production systems usually count it in [tokens](/practical-rag-guide/reference/glossary/#token), because that's
   what embedding models and LLMs count. This chapter uses characters to keep the code simple.
 - **Overlap** repeats a little text from the end of one chunk at the start of the next, so a sentence cut at the
   boundary still appears whole somewhere. It costs extra storage and can return near-duplicate chunks.
@@ -83,7 +83,7 @@ paragraph or two from *your* documents, then adjust based on retrieval tests (Pa
 
     - **Pros:** chunks follow topics even when the formatting gives no hints, for example in transcripts or OCR
       output with no headings.
-    - **Cons:** you embed every sentence during indexing (slower and more expensive), the threshold needs tuning,
+    - **Cons:** you embed every sentence during indexing (slower and more expensive), the [threshold](/practical-rag-guide/reference/glossary/#threshold) needs tuning,
       and results depend on the embedding model and the sentence splitter.
 
     ```mermaid
@@ -177,12 +177,12 @@ Writing it yourself once, as above, makes it much easier to understand and tune 
 | Short, self-contained records (FAQ entries, tickets, product descriptions) | No splitting: one record per chunk | They're already the right size and about one thing. |
 | Anything, when you need a quick baseline | Fixed-size with some overlap | Easy to reason about. Beat it with something better later. |
 
-Whatever you pick, **keep the metadata**. Every chunk should carry its document's source, title and page, plus its
+Whatever you pick, **keep the [metadata](/practical-rag-guide/reference/glossary/#metadata)**. Every chunk should carry its document's source, title and page, plus its
 own position (for example a chunk number or the section heading), so answers can cite precisely.
 
 :::caution[Measure, don't guess]
 Chunking choices interact with the embedding model, the questions people ask and how many chunks you retrieve.
-Read a sample of your chunks to catch obvious problems, then compare settings with a retrieval test set
+Read a sample of your chunks to catch obvious problems, then compare settings with a retrieval [test set](/practical-rag-guide/reference/glossary/#test-set)
 (Part 4) rather than intuition.
 :::
 

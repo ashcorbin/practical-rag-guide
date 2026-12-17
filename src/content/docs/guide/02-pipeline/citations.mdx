@@ -8,7 +8,7 @@ sidebar:
 import { Code, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 import demo from '../../../../../examples/02-pipeline/citations.py?raw';
 
-A citation is a pointer from a sentence in the answer to the chunk it came from. It lets a reader check a claim in
+A citation is a pointer from a sentence in the answer to the [chunk](/practical-rag-guide/reference/glossary/#chunk) it came from. It lets a reader check a claim in
 one click, and when an answer is wrong it shows you whether retrieval or generation caused it. This chapter covers
 how to ask for citations, how to turn them into links, and how to check them in code before the user sees them.
 
@@ -44,7 +44,7 @@ flowchart LR
 | **Native API citations** | You pass chunks as special content blocks and the API returns citation objects that point into them | Providers that support it | Tied to one provider's API format |
 
 There is also a fourth option that doesn't involve the prompt at all: **post-hoc attribution**. You generate an
-answer without citations, then match each sentence to the chunk it's most similar to, using embeddings or a second
+answer without citations, then match each sentence to the chunk it's most similar to, using [embeddings](/practical-rag-guide/reference/glossary/#embedding) or a second
 model. It works with any answer, but it only finds the most similar chunk, which isn't always the chunk that supports
 the claim.
 
@@ -90,7 +90,7 @@ def check_markers(answer: str, chunks: list[dict]) -> dict:
 
 The sentence splitter is deliberately simple. It treats every `.`, `!` and `?` as the end of a sentence, so
 "e.g." or "v2.1" will split early. For checking citations that is usually good enough. Swap in a proper sentence
-tokenizer if your documents are full of abbreviations.
+[tokenizer](/practical-rag-guide/reference/glossary/#tokenizer) if your documents are full of abbreviations.
 
 ### Rendering for the user
 
@@ -138,7 +138,7 @@ response = client.responses.parse(
 answer: CitedAnswer = response.output_parsed
 ```
 
-The quote is what makes this approach worth the extra tokens. Your code can check that the quote really appears in
+The quote is what makes this approach worth the extra [tokens](/practical-rag-guide/reference/glossary/#token). Your code can check that the quote really appears in
 the cited chunk. A model that invents a claim usually has to invent the quote too, and an invented quote fails a
 plain substring check:
 

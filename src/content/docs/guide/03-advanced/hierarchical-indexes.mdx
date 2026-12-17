@@ -7,7 +7,7 @@ sidebar:
 
 import { Steps } from '@astrojs/starlight/components';
 
-Cut a 200-page manual into chunks and each one forgets which manual it came from. With long documents, or many similar
+Cut a 200-page manual into [chunks](/practical-rag-guide/reference/glossary/#chunk) and each one forgets which manual it came from. With long documents, or many similar
 ones, it helps to index more than one level: summaries to find the right *place*, and chunks to find the right
 *passage*.
 
@@ -30,7 +30,7 @@ worth knowing which one you have before building anything.
 ## Try the cheap fix first: give chunks their context
 
 Often a chunk is only missing a line that says where it comes from. Put the document title and the heading path in front
-of the text before embedding it:
+of the text before [embedding](/practical-rag-guide/reference/glossary/#embedding) it:
 
 ```text title="A chunk with its heading path"
 Pocket Stove 2 manual > Maintenance > Cleaning the burner
@@ -44,7 +44,7 @@ in its own field, so you can show or cite it without the prefix.
 If headings are missing or say little, a model can write one or two sentences of context per chunk. Anthropic calls this
 [contextual retrieval](https://www.anthropic.com/engineering/contextual-retrieval). In their tests, adding such context
 to the embeddings lowered the share of searches that missed the right chunk in the top 20 from 5.7% to 3.7%, and using
-it for BM25 too brought it to 2.9%. Your numbers will differ, but the order is sensible: try headings first, then
+it for [BM25](/practical-rag-guide/reference/glossary/#bm25) too brought it to 2.9%. Your numbers will differ, but the order is sensible: try headings first, then
 generated context, then a hierarchy.
 
 ## Two-step search: documents first, then chunks
@@ -96,7 +96,7 @@ Use only what the document says. Don't judge or recommend.
 
 - **Very long documents** may not fit in one call. Summarize each chapter, then summarize the chapter summaries.
 - **You may already have summaries.** An abstract, an introduction or a table of contents often works, and costs nothing.
-- **Store the content hash** of the document with its summary, and write the summary again only when the hash changes.
+- **Store the [content hash](/practical-rag-guide/reference/glossary/#content-hash)** of the document with its summary, and write the summary again only when the hash changes.
 
 ### The risk: a wrong turn at the start
 
@@ -131,7 +131,7 @@ If summaries can reach the prompt, as they do here, take more care:
 
 - Mark them as summaries in the prompt, and store which chunks they were made from.
 - Cite the underlying chunks, not the summary. A summary isn't a source.
-- Check a sample. In the RAPTOR paper, about 4% of 150 hand-checked summaries contained minor hallucinations.
+- Check a sample. In the RAPTOR paper, about 4% of 150 hand-checked summaries contained minor [hallucinations](/practical-rag-guide/reference/glossary/#hallucination).
 
 ## Questions about the whole collection
 
@@ -152,7 +152,7 @@ How to send a question to the right one of these is the topic of the next chapte
 
 ## What it costs
 
-Every summary is a model call at indexing time, and the total grows with the number of *tokens* in your collection, not
+Every summary is a model call at indexing time, and the total grows with the number of *[tokens](/practical-rag-guide/reference/glossary/#token)* in your collection, not
 the number of documents. To estimate it before you start:
 
 <Steps>
@@ -183,7 +183,7 @@ tree on a schedule.
 | Totals, trends and themes across the collection | Labels and a database query, or map and reduce |
 | One document that fits in the context window | No retrieval: give the model the whole document |
 
-Small-to-big retrieval and hierarchical indexes are easy to confuse, since both use several levels. Small-to-big
+[Small-to-big retrieval](/practical-rag-guide/reference/glossary/#small-to-big-retrieval) and hierarchical indexes are easy to confuse, since both use several levels. Small-to-big
 starts with the smallest unit and returns *more* text around it. A hierarchical index starts with the largest unit and
 *narrows down* the search. They work well together: choose the document by its summary, find the sentence inside it, and
 return the section around it.

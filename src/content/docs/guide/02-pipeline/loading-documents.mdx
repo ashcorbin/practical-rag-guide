@@ -27,7 +27,7 @@ Document(
 - **`metadata`** says where it came from. You'll use it to cite sources, filter results ("only the 2026 policy"),
   re-index changed files and enforce permissions. Capture it now, because it's hard to recover later.
 
-Everything after this stage, chunking, embedding and retrieval, only has to understand this one shape.
+Everything after this stage, chunking, [embedding](/practical-rag-guide/reference/glossary/#embedding) and retrieval, only has to understand this one shape.
 
 ```mermaid
 flowchart LR
@@ -50,7 +50,7 @@ flowchart LR
 
     What to handle:
 
-    - **One record per page**, with the page number in metadata, so answers can cite "page 12".
+    - **One record per page**, with the page number in [metadata](/practical-rag-guide/reference/glossary/#metadata), so answers can cite "page 12".
     - **Running headers and footers** ("Staff Handbook 2026", "Page 3 of 40") repeat on every page and pollute
       retrieval. Remove lines that recur at the top or bottom of most pages.
     - **Hyphenation** across line breaks ("re-" / "turned") should be rejoined.
@@ -62,7 +62,7 @@ flowchart LR
   </TabItem>
   <TabItem label="HTML">
     A web page is mostly *not* content: navigation, headers, footers, cookie banners, scripts and newsletter
-    sign-ups. If you keep them, every chunk from the site shares the same menu text, which makes them all look
+    sign-ups. If you keep them, every [chunk](/practical-rag-guide/reference/glossary/#chunk) from the site shares the same menu text, which makes them all look
     similar to the embedding model.
 
     What to handle:

@@ -125,7 +125,7 @@ currently uses `Qwen/Qwen3-Embedding-0.6B` as its example.
 - **Changing models means re-embedding everything.** Plan for that when you pick one. The pipeline part of this
   guide has a full chapter on choosing a model.
 - **Models have a maximum input length.** Text beyond it is cut off silently, which is one reason documents are
-  split into chunks before embedding.
+  split into [chunks](/practical-rag-guide/reference/glossary/#chunk) before embedding.
 - **Some models expect different prompts for queries and documents.** `encode_query` and `encode_document` in
   Sentence Transformers apply them for you when the model defines them.
 

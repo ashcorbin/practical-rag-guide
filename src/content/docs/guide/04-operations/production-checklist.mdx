@@ -35,7 +35,7 @@ The aim is to find out whether the idea works. Mistakes are fine here, but data 
 **Documents**
 
 - [ ] Someone who knows the subject has chosen the documents. Outdated versions and drafts are left out.
-- [ ] You've read 20 random chunks from the index. They're [clean](/practical-rag-guide/guide/02-pipeline/loading-documents/#cleaning-that-applies-to-every-format)
+- [ ] You've read 20 random [chunks](/practical-rag-guide/reference/glossary/#chunk) from the index. They're [clean](/practical-rag-guide/guide/02-pipeline/loading-documents/#cleaning-that-applies-to-every-format)
   and make sense on their own.
 - [ ] Every chunk has a [stable ID](/practical-rag-guide/guide/02-pipeline/indexing/#stable-ids), its source and a date.
 
@@ -185,7 +185,7 @@ For a small change to a prompt, step 1 may be enough. For a new model, don't ski
 
 ### A new index
 
-A new embedding model or different chunking needs a [completely new
+A new [embedding](/practical-rag-guide/reference/glossary/#embedding) model or different chunking needs a [completely new
 index](/practical-rag-guide/guide/02-pipeline/choosing-an-embedding-model/#why-this-choice-sticks). Don't rebuild the one
 that's in use. Build the new one next to it, test it, and then switch. Some databases have **aliases** for this, a second
 name that you can point to another collection in one step. [Weaviate's

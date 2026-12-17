@@ -7,7 +7,7 @@ sidebar:
 
 import { Steps } from '@astrojs/starlight/components';
 
-Search and reranking give you a list of good candidates. Two decisions remain before the model sees them: how many to
+Search and [reranking](/practical-rag-guide/reference/glossary/#reranking) give you a list of good candidates. Two decisions remain before the model sees them: how many to
 keep, and in which order. The first one usually matters more, although the second one is more famous.
 
 ## What "lost in the middle" means
@@ -31,7 +31,7 @@ the top together with the right passage. An ordering that favours the top ranks 
 
 In practice, this gives you an order of work:
 
-1. **Remove what doesn't help.** Every chunk you cut is one fewer distractor, and no model has a middle in three chunks.
+1. **Remove what doesn't help.** Every [chunk](/practical-rag-guide/reference/glossary/#chunk) you cut is one fewer distractor, and no model has a middle in three chunks.
 2. **Then order what remains.** It's free, so do it, but don't expect much from it.
 3. **Test it on your model**, because the size of both effects differs between models.
 
@@ -51,7 +51,7 @@ flowchart LR
 
 - **Cut by relevance.** Drop everything below a minimum score. This step adapts to the question: one
   keeps two chunks, the next one seven. Use [reranker scores](/practical-rag-guide/guide/03-advanced/reranking/#reading-the-scores)
-  if you have them, since they separate good from bad more clearly than embedding distances.
+  if you have them, since they separate good from bad more clearly than [embedding](/practical-rag-guide/reference/glossary/#embedding) distances.
 - **Drop near-duplicates.** The same paragraph from two versions of a document uses the budget twice. If the copies
   differ in one number, the model also has to guess which is right, so keep the newer one.
 - **Limit per document.** At most three chunks from one source, for example, so a long document can't push out all
@@ -94,12 +94,12 @@ If nothing is left, don't fill the prompt with weak chunks. Use the
 
 ### Setting the budget
 
-The context window is the upper limit, not the target. A good budget for sources is the smallest one that still holds
+The [context window](/practical-rag-guide/reference/glossary/#context-window) is the upper limit, not the target. A good budget for sources is the smallest one that still holds
 the answer:
 
 <Steps>
 
-1. Take your test questions and note how many tokens the chunks that are really needed take up.
+1. Take your test questions and note how many [tokens](/practical-rag-guide/reference/glossary/#token) the chunks that are really needed take up.
 2. Choose a budget that covers about 95% of them, and leave room for labels such as title and date.
 3. Check that the total of instructions, history, sources, question and answer fits the window, with a margin.
 
@@ -108,7 +108,7 @@ the answer:
 For `count_tokens`, use your provider's own counter for exact numbers. OpenAI has an
 [endpoint for counting input tokens](https://developers.openai.com/api/docs/guides/token-counting), and other providers
 offer something similar. Calling an API once per chunk is slow, though, so count when you index and store the number in
-the chunk's metadata. `len(text) // 4` is good enough for a rough limit on English text. It's often too low for other
+the chunk's [metadata](/practical-rag-guide/reference/glossary/#metadata). `len(text) // 4` is good enough for a rough limit on English text. It's often too low for other
 languages, code and tables.
 
 ### Shortening chunks instead of dropping them
@@ -117,7 +117,7 @@ Sometimes a chunk is needed, but only two of its twenty sentences are. You can s
 keep the best ones, or have a small model copy out the relevant sentences. This is called *contextual compression*.
 
 It saves tokens but adds a step that can fail: "This doesn't apply to sale items" is easily cut, although it changes the
-answer. Keep whole paragraphs where you can, and have the model copy, never rephrase, so that citations still match the
+answer. Keep whole paragraphs where you can, and have the model copy, never rephrase, so that [citations](/practical-rag-guide/reference/glossary/#citation) still match the
 source. If you need this often, your chunks are probably too large. See
 [small-to-big retrieval](/practical-rag-guide/guide/03-advanced/small-to-big/) for a cleaner solution.
 

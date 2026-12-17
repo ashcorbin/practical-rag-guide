@@ -24,6 +24,7 @@ export default defineConfig({
         { label: 'Part 2: Building the pipeline', items: [{ autogenerate: { directory: 'guide/02-pipeline' } }] },
         { label: 'Part 3: Advanced retrieval', items: [{ autogenerate: { directory: 'guide/03-advanced' } }] },
         { label: 'Part 4: Evaluation and operations', items: [{ autogenerate: { directory: 'guide/04-operations' } }] },
+        { label: 'Reference', items: [{ autogenerate: { directory: 'reference' } }] },
       ],
     }),
   ],

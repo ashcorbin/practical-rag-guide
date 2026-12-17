@@ -13,7 +13,7 @@ search runs both and merges the results, because real users ask both kinds of qu
 
 ## What each search misses
 
-Embeddings squeeze a whole chunk into one vector. That's what lets "damp" find "moisture", but it also blurs
+[Embeddings](/practical-rag-guide/reference/glossary/#embedding) squeeze a whole [chunk](/practical-rag-guide/reference/glossary/#chunk) into one vector. That's what lets "damp" find "moisture", but it also blurs
 details. An error code, a part number or a surname carries little meaning for the model, so a chunk about error E07
 and one about error E12 can end up almost on top of each other. The customer only wants one of them.
 
@@ -51,7 +51,7 @@ same size.
 
 ### The tokenizer matters more than the parameters
 
-BM25 compares *tokens*, the pieces that text is split into. If the tokenizer splits your codes, BM25 can't match
+BM25 compares *[tokens](/practical-rag-guide/reference/glossary/#token)*, the pieces that text is split into. If the tokenizer splits your codes, BM25 can't match
 them as codes. Three decisions to make on purpose:
 
 - **Codes and hyphens.** Should `RDG-3` be one token or two? If it's split into `rdg` and `3`, the Ridge 2 and Ridge
@@ -111,7 +111,7 @@ Four things limit the damage:
   to the question and can push accidental matches back down.
 
 :::caution[Check the fusion constant in your database]
-The *k* in RRF (not the *k* in top-k) controls how much the first places dominate. With 60, rank 1 and rank 5 score almost
+The *k* in RRF (not the *k* in [top-k](/practical-rag-guide/reference/glossary/#top-k)) controls how much the first places dominate. With 60, rank 1 and rank 5 score almost
 the same, so agreement between lists decides. With a very small value, whatever is first in either list wins. The
 default isn't the same everywhere: Elasticsearch uses
 [60](https://www.elastic.co/docs/reference/elasticsearch/rest-apis/retrievers/rrf-retriever), while Qdrant's
@@ -191,7 +191,7 @@ matches = [int(i) for i, score in zip(positions[0], scores[0]) if score > 0]  # 
 
 The last line matters: `retrieve` always returns *k* positions, including chunks with a score of 0.
 
-An in-memory index has to be rebuilt or updated whenever documents change, in step with the vector store. If the two
+An in-memory index has to be rebuilt or updated whenever documents change, in step with the [vector store](/practical-rag-guide/reference/glossary/#vector-store). If the two
 drift apart, fusion returns IDs that no longer exist.
 
 ### A database that does both

@@ -26,7 +26,7 @@ flowchart LR
 
 Two libraries do the heavy lifting:
 
-- [**Chroma**](https://docs.trychroma.com/) stores the passages and their embeddings. Out of the box it embeds text
+- [**Chroma**](https://docs.trychroma.com/) stores the passages and their [embeddings](/practical-rag-guide/reference/glossary/#embedding). Out of the box it embeds text
   with a small local model (`all-MiniLM-L6-v2`, the same one used in the embeddings chapter), so you don't need an
   embedding API.
 - The [**OpenAI Python SDK**](https://developers.openai.com/api/docs/quickstart) sends the final prompt to a hosted
@@ -62,7 +62,7 @@ then the model's answer.
 
 :::note[Choosing the model]
 The default is `gpt-6-luna`, the lowest-cost general model on
-[OpenAI's models page](https://developers.openai.com/api/docs/models) at the time of writing. Grounded answers over a
+[OpenAI's models page](https://developers.openai.com/api/docs/models) at the time of writing. [Grounded](/practical-rag-guide/reference/glossary/#grounding) answers over a
 few short passages don't need a large model. To try another one, set `OPENAI_MODEL`, for example
 `export OPENAI_MODEL=gpt-6.2-sol`.
 :::
@@ -79,8 +79,8 @@ The numbered comments in the code match these steps.
    chunking step yet. Real documents need loading and splitting, which are the first two chapters of Part 2.
 
 2. **Index.** `build_index` creates an in-memory collection and adds the passages. Chroma embeds each one as it's
-   added. Setting `"space": "cosine"` makes the collection rank by cosine distance (1 minus cosine similarity), the
-   measure from the embeddings chapter. The title is stored as *metadata* so it can be shown with the answer.
+   added. Setting `"space": "cosine"` makes the collection rank by [cosine distance](/practical-rag-guide/reference/glossary/#cosine-similarity) (1 minus cosine similarity), the
+   measure from the embeddings chapter. The title is stored as *[metadata](/practical-rag-guide/reference/glossary/#metadata)* so it can be shown with the answer.
 
 3. **Retrieve.** `retrieve` embeds the question with the same model and asks for the `TOP_K` nearest passages.
    Chroma returns lists of lists (one list per query), which is why the code reads index `[0]`.
@@ -103,7 +103,7 @@ The numbered comments in the code match these steps.
 
 :::caution[What this app leaves out]
 It's deliberately minimal. The index lives in memory and is rebuilt on every run, there's no chunking, retrieval
-has no quality checks, and the citations aren't verified. Each of these gets its own chapter later in the guide.
+has no quality checks, and the [citations](/practical-rag-guide/reference/glossary/#citation) aren't verified. Each of these gets its own chapter later in the guide.
 :::
 
 ## Key takeaways

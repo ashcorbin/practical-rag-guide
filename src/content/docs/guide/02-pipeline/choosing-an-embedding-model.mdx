@@ -7,7 +7,7 @@ sidebar:
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-The embedding model decides which chunks count as "similar" to a question, so it sets a ceiling on how good
+The [embedding](/practical-rag-guide/reference/glossary/#embedding) model decides which [chunks](/practical-rag-guide/reference/glossary/#chunk) count as "similar" to a question, so it sets a ceiling on how good
 retrieval can be. This chapter walks through the trade-offs that matter and gives you a cheap way to compare
 candidates on your own documents before you commit.
 
@@ -32,7 +32,7 @@ such as output size) next to your index so you always know what made it.
     Many recent models let you choose a shorter output.
   </TabItem>
   <TabItem label="3. Cost and speed">
-    Hosted APIs charge per input token and add a network round trip. Open-weight models are free to run but need
+    Hosted APIs charge per input [token](/practical-rag-guide/reference/glossary/#token) and add a network round trip. Open-weight models are free to run but need
     hardware, and large ones need a GPU to be fast.
   </TabItem>
   <TabItem label="4. Input length">
@@ -59,7 +59,7 @@ languages you care about. Use it to find a handful of candidates, then stop trus
 
 A small test on your own data is far more telling. You don't need much: 20 to 50 real questions, each paired
 with the chunk that answers it. For each candidate model, embed the chunks, embed the questions, and count how
-often the right chunk lands in the top few results. That fraction is the *hit rate*. Part 4 covers it and other
+often the right chunk lands in the top few results. That fraction is the *[hit rate](/practical-rag-guide/reference/glossary/#hit-ratek)*. Part 4 covers it and other
 [retrieval metrics](/practical-rag-guide/guide/04-operations/evaluating-retrieval/) properly.
 
 Here's the core of such a test with the [Sentence Transformers](https://www.sbert.net/) library, which runs
@@ -104,7 +104,7 @@ A model's *dimension* is the length of the vectors it outputs. It drives memory 
 | 1,536 | about 6.1 GB |
 | 3,072 | about 12.3 GB |
 
-The index structure (such as the HNSW graph from the vector database chapter) adds overhead on top, and
+The index structure (such as the [HNSW](/practical-rag-guide/reference/glossary/#hnsw) graph from the vector database chapter) adds overhead on top, and
 fast search wants the index in memory. At small scale none of this matters. At tens of millions of chunks it
 decides your hardware bill.
 
@@ -168,7 +168,7 @@ or more.
 
 A long limit is a safety margin, not an instruction to make huge chunks. The reasons from the chunking chapter
 still apply: one vector for a long, many-topic chunk is a blurry average. What you need is a limit comfortably
-above your **largest** chunk, measured with the model's own tokenizer, so nothing is truncated by surprise.
+above your **largest** chunk, measured with the model's own [tokenizer](/practical-rag-guide/reference/glossary/#tokenizer), so nothing is truncated by surprise.
 
 ## Languages
 
@@ -176,7 +176,7 @@ If all your documents and questions are in English, most models will do. Otherwi
 
 1. **The model card lists your languages.** "Multilingual" can mean a handful or more than a hundred.
 2. **Cross-lingual retrieval works**, if users may ask in one language about documents written in another. Put
-   such pairs in your test set.
+   such pairs in your [test set](/practical-rag-guide/reference/glossary/#test-set).
 3. **Tokenization is efficient for your scripts.** Some languages need many more tokens per word, which costs more
    with hosted APIs and fills the input limit sooner.
 
@@ -189,7 +189,7 @@ English-only models, such as `all-MiniLM-L6-v2`, are fine for English. Don't use
     You send text to a provider and get vectors back.
 
     - **Pros:** no hardware to run, strong models, fast to start, scales with your traffic.
-    - **Cons:** cost per token (re-embedding a large corpus is a real line item), network latency on every query,
+    - **Cons:** cost per token (re-embedding a large corpus is a real line item), network [latency](/practical-rag-guide/reference/glossary/#latency) on every query,
       your text leaves your infrastructure, and the provider can retire a model, which forces a re-embed.
   </TabItem>
   <TabItem label="Open-weight, self-hosted">

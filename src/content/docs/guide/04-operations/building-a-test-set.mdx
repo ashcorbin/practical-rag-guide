@@ -81,7 +81,7 @@ Four things in the prompt make the biggest difference:
 - **Ask for the evidence first.** If the model picks the quote before it writes the question, the question fits the
   quote.
 
-Choose the chunks evenly across topics. If you pick at random from the whole index, the longest manual fills half of your
+Choose the [chunks](/practical-rag-guide/reference/glossary/#chunk) evenly across topics. If you pick at random from the whole index, the longest manual fills half of your
 test set.
 
 ### Check: what code can reject
@@ -105,7 +105,7 @@ Then read every row. It's less work than it sounds, because the source text is r
 
 1. **Would anyone ask this?** "How many pegs are in a pack?" maybe. "What diameter do the poles have?" hardly.
 2. **Is the answer right and complete?** Models like to forget the condition in the second half of the sentence.
-3. **Is there one quote for every fact in the answer?** If one is missing, recall looks better than it is.
+3. **Is there one quote for every fact in the answer?** If one is missing, [recall](/practical-rag-guide/reference/glossary/#recallk) looks better than it is.
 4. **Is there another chunk that answers it too?** If so, add nothing if it has the same words. If it's worded
    differently, choose another question, or a correct result will count as a miss.
 5. **Is it really not covered?** For questions without an answer, search your documents before you believe it.
