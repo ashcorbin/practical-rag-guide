@@ -57,3 +57,9 @@ llama-index-core==0.14.26
 # "run" without --keyword-only.
 
 # 04-operations/build_testset.py uses pydantic, and openai for "generate" (both pinned above).
+
+# 04-operations/trace_rag.py uses pydantic, and openai for --live (both pinned above), plus:
+opentelemetry-sdk==1.46.2
+opentelemetry-exporter-otlp-proto-http==1.46.2
+# Optional: the automatic OpenAI spans shown on the observability page.
+opentelemetry-instrumentation-genai-openai==1.4b0

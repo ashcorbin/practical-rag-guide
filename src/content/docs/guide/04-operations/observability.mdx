@@ -1,0 +1,286 @@
+---
+title: Observability and tracing
+description: What to record for every question so you can explain a bad answer later, how to do it with OpenTelemetry, and how to read the traces you get.
+sidebar:
+  order: 4
+---
+
+import { Code, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import demo from '../../../../../examples/04-operations/trace_rag.py?raw';
+
+A customer writes: "Your assistant told me something wrong yesterday." Can you find out what it searched for, which chunks
+it got and what it answered? If not, all you can do is guess. This chapter shows what to record so that you can look it
+up, and how to spot problems that nobody reports.
+
+## Why normal logs aren't enough
+
+A RAG system rarely fails with an error. The server returns status 200, the answer is fluent, and it's wrong because the
+right chunk was at rank 9. In a normal log, that request looks like every other one.
+
+What you need is a **trace**: the record of one question on its way through the system. It's made up of **spans**, one for
+each step, with a start, an end and a set of **attributes** (named values such as the model or the number of tokens).
+Spans are nested, so you can see which step belongs to which.
+
+```mermaid
+flowchart TD
+  A["rag.answer<br/>question, versions, refused or not"] --> Q["rewrite<br/>the new query"]
+  A --> R["retrieval<br/>chunk IDs and scores"]
+  A --> K["rerank<br/>new order"]
+  A --> M["chat<br/>model, tokens, time"]
+  A --> C["check<br/>citations, numbers"]
+```
+
+Being able to answer new questions about your system from the data it records is called **observability**. Traces are the
+most useful part of it for RAG, because they show the one thing you always need: what the model saw.
+
+## What to record
+
+| Step | Attributes | What it lets you answer later |
+| --- | --- | --- |
+| Whole request | Version of the prompt, index and code. Conversation ID. Refused or not | Did this start with yesterday's release? |
+| Query rewriting | Raw question and rewritten one | Was the search even looking for the right thing? |
+| Search | Index, filters, `k`, IDs and scores of the chunks | Was the right chunk found, and at which rank? |
+| Reranking | IDs and scores afterwards | Did the reranker push it out? |
+| Model call | Model, input and output tokens, finish reason, duration | Why was it slow, expensive or cut off? |
+| Checks | Invalid citations, numbers that aren't in the sources | Which answers should a person look at? |
+
+Three of these are easy to forget, and you can't add them afterwards:
+
+- **Versions.** Without them, you can't compare the time before a change with the time after it.
+- **Filters.** "No results" often means that a filter was too strict, not that the document is missing.
+- **Chunk IDs, not just texts.** IDs let you count which chunks are used often, and which never. If a chunk's text can
+  change under the same ID, record the index version too.
+
+### Give every answer an ID
+
+Return the trace ID along with the answer and store it with the message. When someone clicks "thumbs down" or forwards a
+screenshot, you go straight to the right trace. Without it, you search by time and wording.
+
+### Decide what to do about content
+
+Questions contain names, order numbers and sometimes health details. Chunks can be confidential. A trace that stores
+everything becomes a second copy of your most sensitive data, often with more people able to read it.
+
+So make content a deliberate choice. Attributes such as IDs, scores, tokens and versions are safe to keep for every
+request. For the text of questions and answers:
+
+- Switch it on separately, and off by default. OpenTelemetry's conventions
+  [take the same view](https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-spans/): instructions, messages and
+  outputs shouldn't be captured unless you opt in.
+- Remove personal data before it's written, not when it's displayed.
+- Delete it after a fixed time, for example 30 days, and limit who can read it.
+- Use an internal ID for the user, never a name or an email address.
+
+## One standard: OpenTelemetry
+
+[OpenTelemetry](https://opentelemetry.io/docs/languages/python/instrumentation/) is an open standard for traces, metrics
+and logs, with libraries for most languages. You write the code once and choose the tool that shows the traces later.
+Opening a span takes one line:
+
+```python title="One span per step"
+with tracer.start_as_current_span("retrieval shop-docs") as span:
+    ids = search(question)
+    span.set_attribute("rag.k", 3)
+```
+
+A span opened inside another one becomes its child automatically. If the code inside raises an exception, the span records
+it and is marked as failed.
+
+There are also agreed names for AI calls, such as `gen_ai.request.model` and `gen_ai.usage.input_tokens`. If you use them,
+tools recognise the model and the tokens without any configuration. These conventions are still marked as *in
+development*, so names can change. Keep them in one place in your code. For everything that has no agreed name, use your
+own prefix, like `rag.` in the example.
+
+You don't have to write the span for the model call yourself:
+
+<Tabs>
+  <TabItem label="By hand">
+
+```python
+with tracer.start_as_current_span(f"chat {model}", kind=trace.SpanKind.CLIENT) as span:
+    response = client.responses.create(model=model, instructions=prompt, input=content)
+    span.set_attribute("gen_ai.usage.input_tokens", response.usage.input_tokens)
+    span.set_attribute("gen_ai.usage.output_tokens", response.usage.output_tokens)
+```
+
+  </TabItem>
+  <TabItem label="Automatic">
+
+```python
+# pip install opentelemetry-instrumentation-genai-openai
+from opentelemetry.instrumentation.genai.openai import OpenAIInstrumentor
+
+OpenAIInstrumentor().instrument()  # once at startup: every OpenAI call now gets a span
+```
+
+  </TabItem>
+</Tabs>
+
+The automatic version records model, tokens and duration of every OpenAI call, and leaves out the content unless you
+switch it on. It can't know about your search, your filters or your versions. Those spans are still yours to write, and
+they're the ones you'll look at first.
+
+## Run the example
+
+The script sends the test set of the last chapters through a small pipeline and records a trace for each question.
+Without an API key, a stand-in takes the place of the model: it repeats the best chunk, or gives up if the search score is
+low. That's enough to see how traces work.
+
+<Steps>
+
+1. Answer the 23 questions and write the traces to `traces.jsonl` in the current folder:
+
+   ```bash
+   python examples/04-operations/trace_rag.py run --content
+   ```
+
+   `--content` also records questions and answers. Leave it out and look at what's missing.
+
+2. Get an overview:
+
+   ```bash
+   python examples/04-operations/trace_rag.py report
+   ```
+
+3. Look at one trace. The ID is in the output of step 1, and the first characters are enough:
+
+   ```bash
+   python examples/04-operations/trace_rag.py show a1f73b
+   ```
+
+4. Delete `traces.jsonl` and do the same with a real model. Now tokens and durations mean something:
+
+   ```bash
+   export OPENAI_API_KEY=...
+   python examples/04-operations/trace_rag.py run --content --live
+   ```
+
+</Steps>
+
+<Code code={demo} lang="python" title="examples/04-operations/trace_rag.py" />
+
+### See the traces in a tool
+
+A text file is fine for learning. For daily work, you want to search, filter and click. Tools that accept OpenTelemetry
+data need no change to the code. For example, [Jaeger](https://www.jaegertracing.io/docs/2.23/getting-started/) is open
+source and runs in one container:
+
+```bash title="Jaeger on your own machine"
+docker run --rm -p 16686:16686 -p 4318:4318 cr.jaegertracing.io/jaegertracing/jaeger:2.23.0
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+python examples/04-operations/trace_rag.py run --content
+```
+
+Then open `http://localhost:16686`. Jaeger shows traces of any kind. Tools made for language models, such as
+[Langfuse](https://langfuse.com/integrations/native/opentelemetry) and
+[Phoenix](https://www.arize.com/docs/phoenix/resources/frequently-asked-questions/what-is-my-phoenix-endpoint), accept the
+same data and concentrate on prompts, tokens and scores. Both can run on your own server, which matters if
+traces contain customer data.
+
+## How to read a trace
+
+Go from the search to the answer, not the other way round. This is one of the traces from step 1, shortened:
+
+```text title="trace_rag.py show a1f73b"
+rag.answer  0.2 ms
+    rag.question = Can I cook in bed if the weather is bad?
+    rag.refused = False
+    rag.answer = If rain comes through along the stitching, apply sealer to the seams …
+  retrieval shop-docs  0.1 ms
+      rag.k = 3
+      rag.top_score = 1.2
+      gen_ai.retrieval.documents = [{"id": "tent-seams", "score": 1.2}]
+  chat stand-in  0.0 ms
+      rag.source_chars = 153
+```
+
+1. **What was searched?** The question as the customer wrote it. Nothing was lost in rewriting.
+2. **What came back?** One chunk, about sealing seams. The chunk that says "Never light the stove inside the sleeping
+   area" isn't there.
+3. **What did the model make of it?** It can't give the right answer from this source.
+
+So the search is to blame, and a better prompt wouldn't help. The customer writes "cook in bed" where the document says
+"light the stove" and "sleeping area", so a keyword search has nothing to match.
+[Hybrid search](/practical-rag-guide/guide/03-advanced/hybrid-search/) is the first thing to try, and this question already
+is in the test set to prove that it works.
+
+| You see in the trace | Likely cause |
+| --- | --- |
+| The right chunk isn't in the list | Search. Start with the [decision chart](/practical-rag-guide/guide/03-advanced/summary/#the-decision-chart) |
+| No chunks at all | A filter that's too strict, or an index that's empty or out of date |
+| The right chunk is there, the answer ignores it | Prompt, [order of the chunks](/practical-rag-guide/guide/03-advanced/ordering-and-trimming/), or the model |
+| The rewritten question means something else | [Query rewriting](/practical-rag-guide/guide/02-pipeline/conversational-rag/) |
+| The answer stops in the middle of a sentence | Finish reason is a length limit. Raise it or ask for shorter answers |
+| An old fact, faithfully repeated | The document is outdated. Fix it at the source |
+
+## From single traces to the whole picture
+
+One trace explains one answer. To find out *which* to read, look at all of them together:
+
+```text title="trace_rag.py report"
+23 traces, 0 tokens
+…
+3 worth a look
+  6a873a99  refused, weak search (0.82)    Why is everything damp in the morning when it was dry outside?
+  9d8ce7c9  refused, weak search (0.9)     Water drips in where the fabric is sewn together
+  e43ab46f  refused, weak search (0.0)     Do you sell climbing ropes?
+```
+
+The first two are real gaps in the search, because the documents cover both. The third is a correct refusal.
+
+But look at what's missing: the question about cooking in bed isn't on the list. It had a score of 1.2, gave a confident
+answer and raised no flag. **Cheap signals find the system's doubts, not its confident mistakes.** For those, have a
+[judge check faithfulness](/practical-rag-guide/guide/04-operations/evaluating-answers/#from-test-set-to-production) on a
+random sample, and read ten random traces yourself every week. Few habits teach you more about your users.
+
+### What to put on a dashboard
+
+| Signal | What a change can mean |
+| --- | --- |
+| Share of refused questions | Up: an index problem, or a new topic that your documents don't cover |
+| Share of searches without a result, or with a weak one | Up: a broken filter or a failed index update |
+| Faithfulness in the daily sample | Down: a changed prompt or model |
+| Time until the answer, median and 95th percentile | Up: longer prompts, or a slow provider |
+| Tokens per answer | Up: more or longer chunks, and a higher bill |
+| Errors and repeated calls | Up: limits or outages at the provider |
+| Thumbs down, with trace ID | Read every one of them |
+
+The **95th percentile** is the time that 95% of the answers stay below. Watch it along with the median, because an average
+hides the one user in twenty who waits 15 seconds.
+
+Set an alarm for sudden changes, not for fixed values. 12% refusals can be normal for you. 12% today after 4% all month
+isn't. Score limits also depend on the search method and the data: 1.0 fits this example and nothing else.
+
+:::caution[Don't keep only a sample of the traces too early]
+With a lot of traffic, storing every trace gets expensive, and OpenTelemetry can keep a random share:
+`OTEL_TRACES_SAMPLER=parentbased_traceidratio` with `OTEL_TRACES_SAMPLER_ARG=0.1` keeps 10%. The choice is made *before*
+the answer exists, so nine in ten complaints then have no trace. Most RAG systems have few enough questions to keep them
+all. Save on content and storage time first.
+:::
+
+## Close the loop
+
+A trace that only gets read helps one customer. Turn it into something that lasts:
+
+```mermaid
+flowchart LR
+  T[Trace of a<br/>bad answer] --> D[Find the step<br/>that failed]
+  D --> Q[Add the question<br/>to the test set]
+  Q --> F[Fix it and<br/>run the tests]
+  F --> V[New version,<br/>recorded in traces]
+  V --> T
+```
+
+Adding it to the [test set](/practical-rag-guide/guide/04-operations/building-a-test-set/#keep-it-alive) comes before the
+fix. Then you can see that the fix works, and you'll notice if the mistake ever comes back.
+
+## Key takeaways
+
+- RAG systems fail without an error message. Record one trace per question, with a span for every step.
+- Always record versions, filters, chunk IDs with scores, and tokens. They can't be added later.
+- Return the trace ID with every answer, so a complaint leads straight to its trace.
+- Questions and answers can contain personal data. Recording them should be a choice, with a deletion date.
+- Use OpenTelemetry, and you can change the tool without changing the code.
+- Read traces from the search towards the answer. Most of the time, the cause is in the list of chunks.
+- Refusals and weak scores show you where the system has doubts. For confident mistakes, you need a judge and your own
+  eyes on a random sample.
