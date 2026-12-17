@@ -66,3 +66,5 @@ opentelemetry-instrumentation-genai-openai==1.4b0
 
 # 04-operations/cost_latency.py needs only the standard library; "measure" also uses openai and
 # pydantic (pinned above).
+
+# 04-operations/secure_rag.py needs only the standard library, and openai (pinned above) for "attack".
