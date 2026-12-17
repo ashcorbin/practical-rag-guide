@@ -46,8 +46,8 @@ Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples
 - [x] Building a test set from your own documents (with example) (#30)
 - [x] Observability and tracing for RAG apps (#31)
 - [x] Cost and latency: caching, batching, model choice (#32)
-- [x] Security: prompt injection through documents, access control, PII
-- [ ] Production checklist
+- [x] Security: prompt injection through documents, access control, PII (#33)
+- [x] Production checklist
 - [ ] Part 4 summary page
 
 ## Reference

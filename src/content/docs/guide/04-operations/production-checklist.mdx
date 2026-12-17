@@ -1,0 +1,239 @@
+---
+title: Production checklist
+description: What to check before a RAG system goes live, in three stages from the first testers to all users, plus how to release changes safely and what to do when something goes wrong.
+sidebar:
+  order: 7
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+<style>{`
+  .contains-task-list { list-style: none; padding-inline-start: 0; }
+`}</style>
+
+A RAG system is never finished, so "Is it ready?" is hard to answer. This page turns that into questions you can answer
+with yes or no, sorted by when you need them. Most points link to the chapter that explains them.
+
+Don't work through everything before anyone may use the system. Go live in three stages, and let each one show you what
+the next one needs:
+
+```mermaid
+flowchart LR
+  A["Stage 1<br/>a few colleagues"] --> B["Stage 2<br/>a small group<br/>of real users"]
+  B --> C["Stage 3<br/>everyone"]
+  C -.->|"after each<br/>change"| T[Run the<br/>test set]
+  T -.-> C
+```
+
+Copy the lists into your own document or issue tracker, strike out what doesn't apply, and write a name next to each
+remaining point. A point that belongs to nobody doesn't get done.
+
+## Stage 1: a few colleagues
+
+The aim is to find out whether the idea works. Mistakes are fine here, but data leaks aren't.
+
+**Documents**
+
+- [ ] Someone who knows the subject has chosen the documents. Outdated versions and drafts are left out.
+- [ ] You've read 20 random chunks from the index. They're [clean](/practical-rag-guide/guide/02-pipeline/loading-documents/#cleaning-that-applies-to-every-format)
+  and make sense on their own.
+- [ ] Every chunk has a [stable ID](/practical-rag-guide/guide/02-pipeline/indexing/#stable-ids), its source and a date.
+
+**Answers**
+
+- [ ] The system says "not found" [with a fixed
+  sentence](/practical-rag-guide/guide/02-pipeline/prompting-with-context/#writing-the-rules) if the sources don't
+  contain the answer.
+- [ ] Every answer shows its [sources](/practical-rag-guide/guide/02-pipeline/citations/), and the links work.
+- [ ] There's a [test set](/practical-rag-guide/guide/04-operations/building-a-test-set/) with at least 30 questions,
+  some of which your documents don't cover.
+
+**Safety**
+
+- [ ] Testers only get documents they're allowed to read, or the index contains nothing confidential.
+- [ ] API keys are in environment variables or a secret store, not in the code.
+- [ ] The provider has a spending limit or at least a budget alert.
+
+**Go on when** the testers come back without being asked, and you know the three most common reasons for wrong answers.
+
+## Stage 2: a small group of real users
+
+Now people use it who don't know how it works. They ask differently from your colleagues, and they believe the answers.
+
+**Quality**
+
+- [ ] You've set targets and written them down, for example: recall@5 of at least 0.9, at least 95% faithful answers.
+- [ ] [Retrieval](/practical-rag-guide/guide/04-operations/evaluating-retrieval/) and
+  [answers](/practical-rag-guide/guide/04-operations/evaluating-answers/) are measured separately.
+- [ ] If a model acts as judge, you've [compared it with your own
+  verdicts](/practical-rag-guide/guide/04-operations/evaluating-answers/#judge-the-judge).
+- [ ] Questions from stage 1 are in the test set, with their typos.
+
+**Security**
+
+- [ ] [Access control](/practical-rag-guide/guide/04-operations/security/#access-control) is part of the search. A test
+  asks as each type of user and fails if a forbidden chunk comes back.
+- [ ] You know [who can write text that ends up in the
+  index](/practical-rag-guide/guide/04-operations/security/#prompt-injection-through-documents).
+- [ ] The display [loads no images and shows no unknown
+  links](/practical-rag-guide/guide/04-operations/security/#links-and-images-are-a-way-out) from answers.
+- [ ] Tools can only read, or a person approves every change.
+
+**Visibility**
+
+- [ ] There's a [trace](/practical-rag-guide/guide/04-operations/observability/) for every question, with the versions of
+  the prompt, model and index.
+- [ ] Users can report a wrong answer with one click, and the report contains the trace ID.
+- [ ] You've decided what happens to [personal data in
+  traces](/practical-rag-guide/guide/04-operations/observability/#decide-what-to-do-about-content), and when it's deleted.
+
+**Honesty towards users**
+
+- [ ] The interface says that an AI is answering and what it can't do. In the EU, telling people that they're dealing
+  with an AI has been [required by law](https://artificialintelligenceact.eu/article/50/) since August 2026, unless it's
+  obvious.
+- [ ] There's a way to reach a person, or at least another source.
+
+**Go on when** you've met your targets for two weeks, and new kinds of mistakes have become rare.
+
+## Stage 3: everyone
+
+Now it's about load, cost and the bad days.
+
+**Operation**
+
+- [ ] The index [updates itself](/practical-rag-guide/guide/02-pipeline/indexing/#keeping-the-index-in-sync), and you get
+  an alert if an update fails or the number of chunks suddenly changes a lot.
+- [ ] Deleted documents disappear from the index, the caches and the summaries. You've tried it.
+- [ ] You've tested with several times the number of users you expect, and with the limits your provider sets for your
+  account.
+- [ ] Every external call has a timeout, and repeated attempts have a maximum number and growing pauses.
+- [ ] There's a backup of everything you can't rebuild. The index itself can be rebuilt from the documents, and you know
+  how long that takes.
+
+**Cost and speed**
+
+- [ ] You know the [cost per answer](/practical-rag-guide/guide/04-operations/cost-and-latency/#where-the-money-goes) and
+  what a busy month would cost.
+- [ ] Answers are streamed, and the time to the first word is on your dashboard.
+- [ ] Questions per user, length of a question and length of an answer are limited.
+
+**Responsibility**
+
+- [ ] One person is responsible for the system, and another for the documents.
+- [ ] Alerts go to someone who reads them.
+- [ ] The [plan for bad days](#when-something-goes-wrong) is written down, and you've tried switching back once.
+- [ ] Someone who knows about data protection and law has looked at it, if you process personal data or the topic is
+  sensitive.
+
+## When a part fails
+
+Every part of the pipeline will be unavailable at some point. Decide beforehand what the user sees then, or they'll see
+an endless spinner:
+
+| What fails | What you can still do |
+| --- | --- |
+| Reranker | Use the order from the search, and note it in the trace |
+| Query rewriting | Search with the original question |
+| Vector search | Use [keyword search](/practical-rag-guide/guide/03-advanced/hybrid-search/) alone |
+| Answering model | Show the documents that were found, without a written answer |
+| Judge or check | Depends on the topic: show the answer with a note, or hold it back |
+| Access control | **Nothing. Show no answer** |
+
+The last row is the exception to the rule. If you can't tell what a user may read, the right answer is an error message.
+
+Never let the model answer without sources as a substitute. It would sound exactly like a normal answer, but it would come
+from memory.
+
+## Releasing changes
+
+In normal software, a release is new code. In RAG, the behaviour also changes when someone edits the prompt, the provider
+updates a model, or a document is replaced. So treat all settings as **one package with one version**, in a file next to
+the code:
+
+```yaml title="rag-config.yaml (an example, adapt it to your system)"
+version: 2026-12-17.1
+answer_model: gpt-6-luna
+embedding_model: text-embedding-3-small
+index: shop-docs-v7
+prompt: prompts/answer-v12.txt
+retrieval:
+  candidates: 50
+  top_k: 5
+test_results:        # written by the test run, not by hand
+  testset: v9
+  recall_at_5: null
+  faithful: null
+```
+
+This version goes into every trace. Going back then means setting one line to its previous value, not remembering what
+was different last week.
+
+A safe way to release:
+
+<Steps>
+
+1. **Run the test set** with the old and new version. Look at the questions that got worse, not only at the average.
+2. **Let the new version run alongside**, without showing its answers. Compare them on real questions.
+3. **Give it to 5 to 10% of users** and watch the [signals](/practical-rag-guide/guide/04-operations/observability/#what-to-put-on-a-dashboard)
+   for a few days.
+4. **Switch everyone over**, and keep the old version ready.
+
+</Steps>
+
+For a small change to a prompt, step 1 may be enough. For a new model, don't skip any.
+
+### A new index
+
+A new embedding model or different chunking needs a [completely new
+index](/practical-rag-guide/guide/02-pipeline/choosing-an-embedding-model/#why-this-choice-sticks). Don't rebuild the one
+that's in use. Build the new one next to it, test it, and then switch. Some databases have **aliases** for this, a second
+name that you can point to another collection in one step. [Weaviate's
+documentation](https://docs.weaviate.io/weaviate/manage-collections/collection-aliases) describes the procedure. If yours
+doesn't have them, the name in your settings file does the same job.
+
+Delete the old index after a week or two, not on the same day.
+
+### A model that goes away
+
+Hosted models are switched off eventually. OpenAI, for example, [announces
+this](https://developers.openai.com/api/docs/deprecations) at least six months ahead for generally available models, but
+possibly only two weeks ahead for previews. So don't use preview models in production, put the dates in your calendar, and
+test the successor while you still have a choice.
+
+## When something goes wrong
+
+Write a plan of half a page while you're calm:
+
+1. **Limit the damage.** Who may switch the system off, and how? For a wrong or dangerous answer, can you block a single
+   document quickly? For everything else, can you go back to the previous version?
+2. **Look at the trace** and [find the step that failed](/practical-rag-guide/guide/04-operations/observability/#how-to-read-a-trace).
+3. **Find out who else is affected.** Search the traces for the same chunk or the same version.
+4. **Tell them.** If personal data got out, there may be legal deadlines. Know beforehand whom to call.
+5. **Add the case to the test set**, then fix it.
+
+Practise the first point once. A switch that nobody has ever used often doesn't work when you need it.
+
+## After the launch
+
+| How often | What | Time needed |
+| --- | --- | --- |
+| Daily, the first two weeks | All reports from users, errors, refused questions | 15 minutes |
+| Weekly | Ten random traces, the dashboard, new questions for the test set | 1 hour |
+| Monthly | Cost per answer, outdated documents, topics that are missing | 2 hours |
+| Every quarter | Check the judge against your own verdicts, repeat the security test, look at new models | 1 day |
+
+The times are rough guides for a small system. What counts is that they're in someone's calendar.
+
+The question to ask in all of this is which documents are missing. Refused questions are a list of what your users want to
+know and can't find. Often, the best improvement isn't a better search but one more page in the manual.
+
+## Key takeaways
+
+- Go live in stages: colleagues, a small group, everyone. Each stage has its own list and a condition for moving on.
+- Access control and a spending limit come before the first tester. Everything else can grow along with the system.
+- Decide for each part what happens when it fails. If access control fails, there's no answer.
+- The prompt, models, index and settings form one version. Test it as a whole, record it in traces, and switch it back as a
+  whole.
+- Build a new index next to the old one. Know the dates on which your models will be switched off.
+- Put the regular work into the calendar, and use refused questions to find missing documents.
