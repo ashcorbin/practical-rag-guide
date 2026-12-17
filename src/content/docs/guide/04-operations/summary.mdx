@@ -1,0 +1,176 @@
+---
+title: Part 4 summary
+description: A one-page recap of measuring, running and protecting a RAG system, with the improvement loop, a table from symptom to next step, and the terms from Part 4.
+sidebar:
+  order: 8
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+Parts 2 and 3 were about building a RAG system. Part 4 was about knowing whether it works, and keeping it that way once
+other people depend on it. This page puts the pieces together and helps you find the right one again later.
+
+## The loop
+
+The chapters of Part 4 look like separate topics, but they form a loop. Each step supplies what the next one needs:
+
+```mermaid
+flowchart TD
+  TS["Test set<br/>questions, quotes, answers"] --> M["Measure<br/>search and answers"]
+  M --> D{Better than<br/>before?}
+  D -->|no| F[Change<br/>one thing]
+  F --> M
+  D -->|yes| R["Release<br/>one version for everything"]
+  R --> O["Observe<br/>traces, signals, samples"]
+  O -->|"failed questions"| TS
+```
+
+There are two circles in it. The **small one** (change, measure) takes minutes and happens on your computer. The **large
+one** (release, observe, learn) takes days and needs real users. If you only run the small one, you get better and better
+at questions that nobody asks. If you only run the large one, your users are the testers.
+
+Security and cost aren't a step in the loop. They're limits that every change has to stay within: no forbidden document in
+a prompt, no answer that costs more than it's worth.
+
+## Which number answers which question?
+
+| You want to know | Look at | Needs |
+| --- | --- | --- |
+| Does search find everything that's needed? | [Recall@k](/practical-rag-guide/guide/04-operations/evaluating-retrieval/#three-metrics) with your real *k* | Test set with quotes |
+| Can a reranker still help? | Recall@50 | Test set with quotes |
+| Does the model stick to the sources? | [Faithfulness](/practical-rag-guide/guide/04-operations/evaluating-answers/#faithfulness-claim-by-claim) | Only sources and answer, so it also works on live traffic |
+| Is the answer right? | Correctness | Test set with answers |
+| Can I trust the judge? | [Bad answers caught, good ones flagged](/practical-rag-guide/guide/04-operations/evaluating-answers/#judge-the-judge) | 30 to 50 answers you've labelled yourself |
+| Is the difference real or chance? | [Range, and question by question](/practical-rag-guide/guide/04-operations/evaluating-retrieval/#is-the-difference-real) | Two runs on the same questions |
+| Is it fast enough? | Time to first token, 95th percentile | Traces |
+| Is it worth its money? | Cost per *correct* answer | Traces and test set |
+
+If you can only have two, take recall@k and faithfulness. Together, they tell you whether to work on the search or on the
+answer.
+
+## From a symptom to the next step
+
+| What you notice | Look here first |
+| --- | --- |
+| A user reports a wrong answer | Its [trace](/practical-rag-guide/guide/04-operations/observability/#how-to-read-a-trace), from the search towards the answer |
+| The test results are great, but users complain | [Generated questions](/practical-rag-guide/guide/04-operations/building-a-test-set/#why-generated-questions-arent-enough) in the test set are too easy |
+| Suddenly more refused questions | An index update that failed, or a filter |
+| Good search results, wrong answers | [Grounding rules](/practical-rag-guide/guide/02-pipeline/prompting-with-context/#writing-the-rules), the [order of chunks](/practical-rag-guide/guide/03-advanced/ordering-and-trimming/), the model |
+| The bill is growing faster than the traffic | Number of chunks, [cache writes that are never read](/practical-rag-guide/guide/04-operations/cost-and-latency/#prompt-caching-at-the-provider), extra model calls |
+| Users find it slow | Stream the answer, then find the slowest step in the traces |
+| Someone sees a document they shouldn't | [Switch off first](/practical-rag-guide/guide/04-operations/production-checklist/#when-something-goes-wrong), then check the [side doors](/practical-rag-guide/guide/04-operations/security/#the-side-doors) |
+| An answer contains strange recommendations or links | [A document that gives orders](/practical-rag-guide/guide/04-operations/security/#prompt-injection-through-documents) |
+| Quality dropped, and nobody changed anything | The versions in the traces. A model, a document or the index did change |
+
+## What each chapter showed
+
+**[Evaluating retrieval](/practical-rag-guide/guide/04-operations/evaluating-retrieval/).** Test the search on its own,
+because no prompt can make up for a missing chunk. Store short quotes as evidence, so the test set survives new chunking.
+Small test sets only show big differences.
+
+**[Evaluating answers](/practical-rag-guide/guide/04-operations/evaluating-answers/).** Faithful and correct are two
+different things. Let code check what it can and a model judge the rest, claim by claim. Then test the judge as well.
+
+**[Building a test set](/practical-rag-guide/guide/04-operations/building-a-test-set/).** Real questions come first, and
+generated ones fill the gaps. A model writes, code rejects, a person decides. Questions that aren't covered belong in it
+too.
+
+**[Observability and tracing](/practical-rag-guide/guide/04-operations/observability/).** RAG fails without an error
+message. A trace per question shows what was searched, found and answered. Refusals and weak scores only show the system's
+doubts, not its confident mistakes.
+
+**[Cost and latency](/practical-rag-guide/guide/04-operations/cost-and-latency/).** Chunks and model choice decide the
+cost, and streaming decides how fast it feels. Everything that can change an answer belongs in the cache key.
+
+**[Security](/practical-rag-guide/guide/04-operations/security/).** Assume that a document can take control of the model,
+and limit what it can then do. Access control belongs in the search, before the results are cut. Personal data is in more
+places than you think.
+
+**[Production checklist](/practical-rag-guide/guide/04-operations/production-checklist/).** Go live in stages. Treat
+prompt, models, index and settings as one version that you can switch back.
+
+## The scripts, side by side
+
+All examples in Part 4 use the same small shop data, so you can run them one after another. These commands need no API
+key:
+
+| Command | What it shows |
+| --- | --- |
+| `evaluate_retrieval.py --keyword-only` | Recall and MRR for two searches |
+| `evaluate_answers.py calibrate` | What a simple number check catches, and what it misses |
+| `build_testset.py check` | Typical mistakes in generated questions |
+| `trace_rag.py run --content`, then `report` | Traces, and which of them deserve a look |
+| `cost_latency.py estimate` | The cost of 1,000 questions with different settings |
+| `secure_rag.py demo` | Access control, document check, masking, link filter |
+
+You'll find them in [`examples/04-operations`](https://github.com/ashcorbin/practical-rag-guide/tree/main/examples/04-operations).
+To use your own data, start with `build_testset.py` and replace `chunks.jsonl`.
+
+## Terms introduced in Part 4
+
+| Term | Meaning |
+| --- | --- |
+| Test set | Questions with known evidence and answers, run after every change |
+| Hit rate@k | Share of questions with at least one needed fact in the top *k* |
+| Recall@k | Share of the needed facts that are in the top *k* |
+| MRR | Mean reciprocal rank: how far up the first useful result is, on average |
+| Faithfulness | Whether everything in an answer is backed by its sources |
+| Correctness | Whether an answer agrees with the known right one |
+| LLM judge | A second model that checks answers against fixed rules |
+| Trace | The record of one question on its way through the system |
+| Span | One step in a trace, with start, end and attributes |
+| OpenTelemetry | An open standard for recording traces, metrics and logs |
+| Time to first token | How long a user waits for the first word |
+| 95th percentile | The value that 95% of all cases stay below |
+| Prompt caching | The provider reuses its work on the identical beginning of a prompt |
+| Semantic cache | Returns stored answers for *similar* questions, with the risk of mixing them up |
+| Prompt injection | Text that the model follows as an instruction although it's only material |
+| Masking | Replacing personal data with placeholders |
+
+## Check yourself
+
+1. Recall@5 is 0.95, but a third of the answers are wrong. Where do you look?
+   ([What to look for in the live runs](/practical-rag-guide/guide/04-operations/evaluating-answers/#what-to-look-for-in-the-live-runs))
+2. An answer is faithful and still wrong. How is that possible?
+   ([Three questions about an answer](/practical-rag-guide/guide/04-operations/evaluating-answers/#three-questions-about-an-answer))
+3. Your judge agrees with you in 90% of cases. Why doesn't that prove anything yet?
+   ([Judge the judge](/practical-rag-guide/guide/04-operations/evaluating-answers/#judge-the-judge))
+4. You test two setups with 20 questions. One gets 12 right, the other 13. Which do you choose?
+   ([Is the difference real?](/practical-rag-guide/guide/04-operations/evaluating-retrieval/#is-the-difference-real))
+5. Why can prompt caching make a RAG system more expensive?
+   ([Prompt caching at the provider](/practical-rag-guide/guide/04-operations/cost-and-latency/#prompt-caching-at-the-provider))
+6. You fetch the top 5 and then remove what the user may not see. What goes wrong?
+   ([Filter first, then cut](/practical-rag-guide/guide/04-operations/security/#filter-first-then-cut))
+7. The service that looks up access rights is down. What does the user see?
+   ([When a part fails](/practical-rag-guide/guide/04-operations/production-checklist/#when-a-part-fails))
+
+## Where to go from here
+
+You've reached the end of the four parts. The best next step is a system of your own, as small as possible:
+
+<CardGrid>
+  <Card title="This week" icon="rocket">
+    Take 20 documents you know well. Build the [first app](/practical-rag-guide/guide/01-foundations/first-rag-app/) with
+    them and ask it 20 real questions.
+  </Card>
+  <Card title="This month" icon="approve-check">
+    Turn the questions into a test set. Read every failure, and fix the most common kind with the
+    [decision chart](/practical-rag-guide/guide/03-advanced/summary/#the-decision-chart).
+  </Card>
+  <Card title="Before others use it" icon="warning">
+    Work through stage 1 of the [production checklist](/practical-rag-guide/guide/04-operations/production-checklist/),
+    above all access rights and the spending limit.
+  </Card>
+  <Card title="Afterwards" icon="magnifier">
+    Read ten traces a week. Add what you learn to the test set. Everything else follows from that.
+  </Card>
+</CardGrid>
+
+## Key takeaways
+
+- Evaluation and operations form a loop: test, measure, release, observe, and put failed questions back into the test set.
+- Recall@k and faithfulness are the two numbers to start with. They separate problems of the search from problems of the
+  answer.
+- Read a trace before you change anything. It shows which step failed.
+- Cost and security are limits for every change, not tasks for the end of the project.
+- The test set and the traces are worth more than any single technique, because they tell you which technique you need.
