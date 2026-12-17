@@ -195,7 +195,7 @@ useless: it's free, so it can run on every answer. But it shows why you need a r
 
 - **On every change:** run the test set. Because models don't always answer the same way, run important comparisons three
   times before you believe a small difference.
-- **On live traffic:** judge faithfulness for a random sample, say 1 to 5% of answers. That shows you trends that no test
+- **On live traffic:** [record traces](/practical-rag-guide/guide/04-operations/observability/) and judge faithfulness for a random sample, say 1 to 5% of answers. That shows you trends that no test
   set contains, such as a new product that everyone asks about.
 - **Before the answer is shown:** a faithfulness check can also act as a gate, for example for medical or legal topics.
   It adds a model call and a wait, so use it only where a wrong answer is worse than a slow one.

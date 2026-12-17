@@ -190,7 +190,7 @@ Routing is classification, which makes it one of the easiest parts of a RAG syst
 - Count **missed sources** separately from **extra sources**. Missed ones lose answers, extra ones cost time.
 - Look at mistakes in pairs: which route gets confused with which? One confused pair usually means that two
   descriptions overlap, or that the two sources should be one index.
-- Log the route and who chose it for every question. When an answer is bad, you want to see at a glance whether the
+- [Log](/practical-rag-guide/guide/04-operations/observability/) the route and who chose it for every question. When an answer is bad, you want to see at a glance whether the
   router or the search was at fault.
 
 Frameworks offer routers too. See LlamaIndex's
