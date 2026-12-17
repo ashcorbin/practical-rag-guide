@@ -9,7 +9,8 @@ kind of system step by step: loading and chunking documents, embedding and index
 retrieving the right context, and checking that the answers hold up.
 
 Every chapter pairs a short explanation with code you can run, and each part ends with
-a summary you can come back to later.
+a summary you can come back to later. If you meet a term you don't know, look it up in the
+[glossary](/practical-rag-guide/reference/glossary/).
 
 ## How it's organized
 

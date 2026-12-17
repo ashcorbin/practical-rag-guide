@@ -7,8 +7,8 @@ sidebar:
 
 import { Tabs, TabItem, Steps } from '@astrojs/starlight/components';
 
-Retrieval decides which chunks the model sees. The prompt decides what the model does with them. This chapter
-turns the basic grounding idea from Part 1 into templates you can reuse, and covers the cases where simple
+Retrieval decides which [chunks](/practical-rag-guide/reference/glossary/#chunk) the model sees. The prompt decides what the model does with them. This chapter
+turns the basic [grounding](/practical-rag-guide/reference/glossary/#grounding) idea from Part 1 into templates you can reuse, and covers the cases where simple
 prompts break: missing answers, conflicting sources and documents that contain instructions.
 
 ## The parts of a RAG prompt
@@ -32,8 +32,8 @@ fixed while sources and questions change every turn, so you can test and version
 The model can only cite, compare and weigh sources it can tell apart. Give each chunk:
 
 - **A short ID** the model can cite, such as `[1]` or `S1`. Keep the mapping from ID to chunk in your code so you
-  can turn citations back into links (the next chapter does this).
-- **Useful metadata**: title, section and, where it matters, a date or version. A date lets the model prefer the
+  can turn [citations](/practical-rag-guide/reference/glossary/#citation) back into links (the next chapter does this).
+- **Useful [metadata](/practical-rag-guide/reference/glossary/#metadata)**: title, section and, where it matters, a date or version. A date lets the model prefer the
   newer of two conflicting policies. The section heading often tells it what a fragment is about.
 - **Clear boundaries.** Use delimiters that can't be confused with the text itself. XML-style tags work well
   because they mark both the start and the end:
@@ -48,7 +48,7 @@ Tents and backpacks bought from us are repaired free of charge for two years.
 ```
 
 Leave out metadata the model doesn't need, such as internal IDs, hashes and timestamps used for indexing. It
-costs tokens and invites the model to mention it.
+costs [tokens](/practical-rag-guide/reference/glossary/#token) and invites the model to mention it.
 
 ## Order and placement
 
@@ -250,7 +250,7 @@ if response.output_text.strip() == NOT_FOUND:
     log_unanswered(question)  # your own function: these questions show gaps in your documents
 ```
 
-When retrieval returns nothing (for example because every chunk fell below your distance threshold), you don't
+When retrieval returns nothing (for example because every chunk fell below your [distance threshold](/practical-rag-guide/reference/glossary/#threshold)), you don't
 need the model at all: return `NOT_FOUND` directly. It's faster, free, and can't go wrong.
 
 :::tip[Escape what you insert]

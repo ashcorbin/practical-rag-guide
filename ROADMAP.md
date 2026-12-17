@@ -48,10 +48,10 @@ Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples
 - [x] Cost and latency: caching, batching, model choice (#32)
 - [x] Security: prompt injection through documents, access control, PII (#33)
 - [x] Production checklist (#34)
-- [x] Part 4 summary page
+- [x] Part 4 summary page (#35)
 
 ## Reference
-- [ ] Glossary, with links from first use in each chapter
+- [x] Glossary, with links from first use in each chapter
 - [ ] One-page cheat sheet
 - [ ] Further reading page with links to official docs and papers
 

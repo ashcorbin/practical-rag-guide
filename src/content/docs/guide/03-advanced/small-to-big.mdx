@@ -8,7 +8,7 @@ sidebar:
 import { Code, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 import demo from '../../../../../examples/03-advanced/small_to_big.py?raw';
 
-A chunk has two jobs: being *found* and being *read*. Small chunks are easier to find, and large chunks are easier to
+A [chunk](/practical-rag-guide/reference/glossary/#chunk) has two jobs: being *found* and being *read*. Small chunks are easier to find, and large chunks are easier to
 understand. Small-to-big retrieval stops looking for a compromise: it searches one kind of unit and sends the model
 another.
 
@@ -41,7 +41,7 @@ flowchart LR
   M --> C[Context for the model]
 ```
 
-The embedding model never sees the larger text as one piece, and the language model never sees the bare sentence.
+The [embedding](/practical-rag-guide/reference/glossary/#embedding) model never sees the larger text as one piece, and the language model never sees the bare sentence.
 
 ## Sentence window
 
@@ -63,7 +63,7 @@ transcripts. Three details decide how good it is:
 Here the small units (*children*) point to a larger chunk (the *parent*), and a hit returns the whole parent. A parent
 is usually a section or a chunk of several paragraphs. It can be the full document if your documents are short.
 
-Children don't have to be sentences. Pieces of 100 to 200 tokens are common, cut from parents of 500 to 2,000 tokens.
+Children don't have to be sentences. Pieces of 100 to 200 [tokens](/practical-rag-guide/reference/glossary/#token) are common, cut from parents of 500 to 2,000 tokens.
 
 This suits documents with clear sections that only make sense as a whole: instructions with steps, contract clauses,
 API reference entries, product pages. What to watch:
@@ -135,7 +135,7 @@ Which sentences match depends on the embedding model, so compare the four lines 
 
 ## Storing the links
 
-Both methods need only a little extra metadata on each child, but you have to plan for it when indexing:
+Both methods need only a little extra [metadata](/practical-rag-guide/reference/glossary/#metadata) on each child, but you have to plan for it when indexing:
 
 - **For windows**, store the document or section ID and the sentence's position. At query time, fetch the neighbours by
   ID. The alternative is to store the finished window text in the child's metadata. That saves a lookup, but repeats
@@ -143,7 +143,7 @@ Both methods need only a little extra metadata on each child, but you have to pl
 - **For parents**, store the parent's ID on the child and the parent's text once, in a key-value store, a database table
   or a second collection. Don't copy the parent's text into every child.
 - **When a document changes**, replace its children and its parent together. Otherwise a new sentence can lead to an old
-  section. The document ID and content hash from the
+  section. The document ID and [content hash](/practical-rag-guide/reference/glossary/#content-hash) from the
   [indexing chapter](/practical-rag-guide/guide/02-pipeline/indexing/#keeping-the-index-in-sync) cover this if you apply
   them to both.
 - **Access rights and other filter fields** belong on the children, because that's what gets searched. A parent must
@@ -196,11 +196,11 @@ LlamaIndex also has an
 
 ## Combining it with other techniques
 
-- **Hybrid search:** run both BM25 and vector search on the children, fuse, then expand.
-- **Reranking:** there are two options. Rerank the children before you expand, which is fast, or rerank the expanded
+- **[Hybrid search](/practical-rag-guide/reference/glossary/#hybrid-search):** run both [BM25](/practical-rag-guide/reference/glossary/#bm25) and vector search on the children, fuse, then expand.
+- **[Reranking](/practical-rag-guide/reference/glossary/#reranking):** there are two options. Rerank the children before you expand, which is fast, or rerank the expanded
   passages, which lets the reranker judge what the model will actually read. For the second one, the passages must fit
   the [reranker's input limit](/practical-rag-guide/guide/03-advanced/reranking/#costs-and-pitfalls).
-- **Citations:** cite the child that matched, not just the parent. A link to one sentence is easier to check than a link
+- **[Citations](/practical-rag-guide/reference/glossary/#citation):** cite the child that matched, not just the parent. A link to one sentence is easier to check than a link
   to a page.
 
 When you measure the result, count two things: whether all facts needed for the answer are in the context, and how many

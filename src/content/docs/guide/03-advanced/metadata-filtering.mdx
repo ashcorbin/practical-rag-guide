@@ -9,12 +9,12 @@ import { Code, Steps } from '@astrojs/starlight/components';
 import demo from '../../../../../examples/03-advanced/self_query.py?raw';
 
 "Under 400 euros", "updated this year" and "only what I'm allowed to see" aren't about similarity. They're either true
-or false for a chunk. This chapter uses metadata to enforce such conditions, and then lets a model pick the conditions
+or false for a [chunk](/practical-rag-guide/reference/glossary/#chunk). This chapter uses [metadata](/practical-rag-guide/reference/glossary/#metadata) to enforce such conditions, and then lets a model pick the conditions
 out of a question, which is known as *self-querying*.
 
 ## Why similarity can't do this
 
-Ask a vector index for "a tent under 400 euros" and you get chunks about tents and prices. The embedding has no number
+Ask a vector index for "a tent under 400 euros" and you get chunks about tents and prices. The [embedding](/practical-rag-guide/reference/glossary/#embedding) has no number
 line inside it: 379 and 649 look like similar pieces of text, and "under" barely changes the vector. The same goes for
 dates, versions and negations.
 
@@ -75,7 +75,7 @@ Vector indexes are built for "find the nearest", not "find the nearest *that als
   results if there are enough matches.
 
 Find out which one your database does. [Weaviate](https://docs.weaviate.io/weaviate/concepts/filtering), for example,
-describes its approach as pre-filtering. pgvector with an HNSW index
+describes its approach as pre-filtering. pgvector with an [HNSW](/practical-rag-guide/reference/glossary/#hnsw) index
 [applies the filter after the index scan](https://docs.pgedge.com/pgvector/v0-8-5/filtering/), and offers iterative
 scans, partial indexes and partitioning for selective filters.
 

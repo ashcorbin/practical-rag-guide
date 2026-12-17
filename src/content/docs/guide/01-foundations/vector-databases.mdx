@@ -7,7 +7,7 @@ sidebar:
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-Once your documents are embeddings, you need somewhere to keep them and a fast way to find the ones nearest a
+Once your documents are [embeddings](/practical-rag-guide/reference/glossary/#embedding), you need somewhere to keep them and a fast way to find the ones nearest a
 question. That's the job of a vector database. This page explains how they stay fast, what they offer beyond raw
 search, and how the common options differ.
 
@@ -18,12 +18,12 @@ query with every stored vector and keep the best few. This is called *exact* or 
 "flat"), and it's perfectly fine for a few thousand vectors.
 
 It stops being fine as the collection grows. Every query touches every vector, so the cost grows in step with the
-data. With millions of chunks, each a vector of hundreds of numbers, that's a lot of arithmetic per question.
+data. With millions of [chunks](/practical-rag-guide/reference/glossary/#chunk), each a vector of hundreds of numbers, that's a lot of arithmetic per question.
 
 Vector databases solve this with *approximate nearest-neighbour* (ANN) search. Instead of checking everything, an
 ANN index organizes the vectors ahead of time so a query only has to look at a small, promising part of the
 collection. The trade-off is that it might occasionally miss a true neighbour. How often it finds the true
-neighbours is called *recall*, and most indexes let you trade a bit of speed for higher recall.
+neighbours is called *[recall](/practical-rag-guide/reference/glossary/#recallk)*, and most indexes let you trade a bit of speed for higher recall.
 
 ## How ANN indexes work
 
@@ -92,12 +92,12 @@ You rarely need to tune any of this at the start. Use the database's default ind
 An ANN index on its own just maps vectors to IDs. A vector *database* wraps that index with the things an
 application needs:
 
-- **Storage of the original text and metadata** alongside each vector: source file, page, date, author, access
+- **Storage of the original text and [metadata](/practical-rag-guide/reference/glossary/#metadata)** alongside each vector: source file, page, date, author, access
   group.
 - **Metadata filtering**, for example "only chunks from the 2026 handbook" or "only documents this user can see".
   This is harder than it sounds, because filtering before or after the ANN search each has trade-offs, and
   databases handle it differently.
-- **Keyword and hybrid search**, combining classic word matching with vector similarity. Part 3 explains why this
+- **Keyword and [hybrid search](/practical-rag-guide/reference/glossary/#hybrid-search)**, combining classic word matching with vector similarity. Part 3 explains why this
   often beats either alone.
 - **Create, update and delete** without rebuilding everything.
 - **Persistence, backups, replication and scaling** across machines.

@@ -31,7 +31,7 @@ The bottom left is the one that people overlook. An answer that's right by luck 
 won't be.
 
 **Faithfulness needs no reference answer.** You only need what the system already has: the sources and the answer. So you
-can check it on real questions in production. Correctness needs a reference, so it's limited to your test set.
+can check it on real questions in production. Correctness needs a reference, so it's limited to your [test set](/practical-rag-guide/reference/glossary/#test-set).
 
 With a reference answer, you usually don't need relevance as a separate check. An answer to a different question doesn't
 agree with the reference. Without a reference, ask for relevance separately, because "Our shop opens at nine" can be
@@ -43,7 +43,7 @@ Some checks need no model. They're free, instant and always give the same result
 
 - **Refusals.** Use a [fixed sentence](/practical-rag-guide/guide/02-pipeline/prompting-with-context/#writing-the-rules)
   for "not found", and count two mistakes: answering questions that the documents don't cover, and refusing ones they do.
-- **Citations.** Every number has to point to a source that was sent, and
+- **[Citations](/practical-rag-guide/reference/glossary/#citation).** Every number has to point to a source that was sent, and
   [quotes](/practical-rag-guide/guide/02-pipeline/citations/) must appear in it word for word.
 - **Numbers.** Every number in the answer should appear in a source.
 - **Format.** Length limits, language, valid JSON.

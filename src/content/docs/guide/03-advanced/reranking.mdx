@@ -8,13 +8,13 @@ sidebar:
 import { Code, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 import demo from '../../../../../examples/03-advanced/rerank.py?raw';
 
-Vector search is fast because it never actually compares your question with a chunk's text, only with a vector made
+Vector search is fast because it never actually compares your question with a [chunk](/practical-rag-guide/reference/glossary/#chunk)'s text, only with a vector made
 from it beforehand. Reranking adds a slower second look: a model reads the question and each candidate chunk side by side
 and puts the candidates in a better order.
 
 ## Two ways to compare a question with a chunk
 
-The embedding model from Part 1 is a **bi-encoder**. It turns each text into a vector *on its own*. Chunk vectors
+The [embedding](/practical-rag-guide/reference/glossary/#embedding) model from Part 1 is a **bi-encoder**. It turns each text into a vector *on its own*. Chunk vectors
 can be computed in advance, so a search over millions of chunks takes milliseconds. The price is that the chunk's
 vector was made without knowing the question. It has to represent everything the chunk says, so a decisive detail
 ("with the outer door fully open") may hardly show.
@@ -133,7 +133,7 @@ A reranker score says "how relevant is this chunk to this question", which makes
 vector distance. Three warnings apply:
 
 - **Scales differ.** The MS MARCO models return raw values, roughly between -10 and 10. Others return 0 to 1. A
-  threshold never carries over from one model to another.
+  [threshold](/practical-rag-guide/reference/glossary/#threshold) never carries over from one model to another.
 - **0 to 1 isn't a probability.** Cohere's [API reference](https://docs.cohere.com/v2/reference/rerank) warns that 0.9
   doesn't mean twice as relevant as 0.45.
 - **Calibrate on your data.** Use the method from
@@ -182,7 +182,7 @@ Exact ranks and times depend on the models and your machine.
   which chunks that merely share a topic (`porch-size`, `porch-pitch`) dropped.
 - **The gaps between scores.** A big drop after the first one or two chunks suggests that the rest is filler.
 - **The last line** lists chunks that reached the prompt only because of reranking. If it says "nothing new" for
-  most of your own questions, the reranker isn't earning its latency.
+  most of your own questions, the reranker isn't earning its [latency](/practical-rag-guide/reference/glossary/#latency).
 - **An off-topic question**, such as "Do you sell bicycles?". Every chunk still gets a rank, but compare the top score
   with the one from the default question. That difference is what a cut-off uses.
 
@@ -191,7 +191,7 @@ Exact ranks and times depend on the models and your machine.
 - **Latency.** The user waits for the reranker on every question. Send all candidates as one batch, load the model once
   at startup, and cap the number of candidates. Measure the slowest requests, not only the average.
 - **Truncation.** Rerankers have an input limit, and text beyond it is usually cut off without an error. Small models
-  often stop at around 512 tokens for question and chunk together. If your chunks are longer, the model never sees
+  often stop at around 512 [tokens](/practical-rag-guide/reference/glossary/#token) for question and chunk together. If your chunks are longer, the model never sees
   the end of them.
 - **Language.** An English-only reranker can make a good multilingual search worse. Match the reranker to your
   documents, not just the embedding model.

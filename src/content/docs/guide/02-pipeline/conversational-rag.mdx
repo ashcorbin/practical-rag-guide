@@ -24,7 +24,7 @@ Take this exchange with the shop assistant from earlier chapters:
 
 The model answering the third message can read the conversation, so it knows "it" is the tent. Retrieval can't.
 If you embed "Could you fix it instead?" on its own, the vector has nothing about tents or repairs in it, and the
-search returns whatever happens to be nearby. The model then gets the wrong sources, and with the grounding rules
+search returns whatever happens to be nearby. The model then gets the wrong sources, and with the [grounding](/practical-rag-guide/reference/glossary/#grounding) rules
 from the prompting chapter, it correctly says it can't find the answer.
 
 The usual fix is to **rewrite the follow-up into a standalone question** before retrieval. A *standalone question*
@@ -51,7 +51,7 @@ Three details in that diagram save cost and mistakes:
 
 - **Skip the rewrite on the first turn.** There's nothing to resolve yet.
 - **Let the rewrite step say "no search needed".** "Thanks!" and "Hello" don't need retrieval, and retrieving for
-  them pulls in random chunks.
+  them pulls in random [chunks](/practical-rag-guide/reference/glossary/#chunk).
 - **Store the conversation without the sources.** Next turn gets fresh sources for its own question.
 
 ## Rewriting the question
@@ -123,13 +123,13 @@ Use the conversation only to understand what the user means.
 ### What to store
 
 For each turn, store the user's original message and the assistant's answer. Leave out the retrieved sources:
-they're usually the largest part of the request, and the next turn retrieves its own. Also remove citation markers
+they're usually the largest part of the request, and the next turn retrieves its own. Also remove [citation](/practical-rag-guide/reference/glossary/#citation) markers
 from stored answers. `[1]` pointed at that turn's first source; next turn, `[1]` is a different chunk, and old
 markers in the history confuse the model and your citation checks.
 
 ### How much to send
 
-History grows every turn, and every token in it is paid for again on every request. Trim it before each call:
+History grows every turn, and every [token](/practical-rag-guide/reference/glossary/#token) in it is paid for again on every request. Trim it before each call:
 
 - **Keep the last few turns.** Most follow-ups refer to the previous one or two turns. Six messages (three
   exchanges) is a reasonable starting point.
@@ -203,7 +203,7 @@ sources, so requests grow quickly, and you can't remove an outdated or wrong sou
 ## Run the example
 
 The example runs a five-turn scripted conversation. Offline, it uses stored rewrites and a tiny keyword search
-instead of embeddings, so you can watch retrieval fail and recover without an API key or a model download. With
+instead of [embeddings](/practical-rag-guide/reference/glossary/#embedding), so you can watch retrieval fail and recover without an API key or a model download. With
 `--live` it uses Chroma, asks the model for the rewrites and the answers, and `--chat` lets you type your own
 questions.
 

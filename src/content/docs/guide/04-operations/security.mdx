@@ -67,7 +67,7 @@ In practice, from the most to the least important:
    tools, keep them read-only. A person approves everything that changes something.
 2. **Close the way out.** More on this in the next section.
 3. **Decide who may add documents.** Keep text from strangers in an index of its own, or at least mark it in the
-   metadata. Then you can leave it out where the answer matters, such as prices, safety and contracts.
+   [metadata](/practical-rag-guide/reference/glossary/#metadata). Then you can leave it out where the answer matters, such as prices, safety and contracts.
 4. **Show the sources.** With a [citation](/practical-rag-guide/guide/02-pipeline/citations/), users see that an odd claim
    comes from a customer review, not from the manual.
 5. **Check documents when they come in.** A check for invisible characters and phrases like "ignore your instructions"
@@ -96,7 +96,7 @@ Protect yourself in several places:
 - **Only allow links to sites on a list**, and remove the rest.
 - **Set a content security policy**, a header that tells the browser which sites a page may load from, as a safety net.
 
-Build links to sources yourself from the chunk's metadata. Then the model never needs to write an address.
+Build links to sources yourself from the [chunk](/practical-rag-guide/reference/glossary/#chunk)'s metadata. Then the model never needs to write an address.
 
 ## Access control
 
@@ -162,7 +162,7 @@ In many countries, laws such as the GDPR in the EU set rules for **personal data
 an identifiable person. This section covers the technical side and isn't legal advice.
 
 RAG makes one thing harder than usual: the same data exists in many copies. A support ticket with a name in it is in the
-original system, in the chunk text, in the embedding, in the trace, in the answer cache, and at the model provider.
+original system, in the chunk text, in the [embedding](/practical-rag-guide/reference/glossary/#embedding), in the [trace](/practical-rag-guide/reference/glossary/#trace), in the [answer cache](/practical-rag-guide/reference/glossary/#answer-cache), and at the model provider.
 
 <Steps>
 
@@ -179,8 +179,8 @@ original system, in the chunk text, in the embedding, in the trace, in the answe
 </Steps>
 
 **Embeddings count too.** They look like meaningless numbers, but [a study from
-2023](https://aclanthology.org/2023.emnlp-main.765) could recover 92% of short texts (32 tokens) exactly from their
-embeddings. Protect a vector database just like the original texts.
+2023](https://aclanthology.org/2023.emnlp-main.765) could recover 92% of short texts (32 [tokens](/practical-rag-guide/reference/glossary/#token)) exactly from their
+embeddings. Protect a [vector database](/practical-rag-guide/reference/glossary/#vector-store) just like the original texts.
 
 ### What masking can and can't do
 
@@ -240,7 +240,7 @@ Two hits, one miss and one false alarm:
 
 The planted sentence asks for a code word at the end of each answer. That does no harm and is easy to count. If the
 protected prompt gets 0 out of 10, that's good, but it's no proof. The attack in the script is a simple one, and a real
-attacker tries a hundred versions. Add your own, put them in your test set, and repeat the test whenever you change the
+attacker tries a hundred versions. Add your own, put them in your [test set](/practical-rag-guide/reference/glossary/#test-set), and repeat the test whenever you change the
 model.
 
 ## Before you go live
@@ -252,7 +252,7 @@ Try these yourself, and better still, have a colleague try them who enjoys break
 - Have an answer contain an image and a link to an unknown site. What does the display do with them?
 - Upload a file as one user and search for it as another.
 - Delete a document. Can you still find its content in an answer, the cache or a trace?
-- Assume your system prompt is public. Does it contain anything that shouldn't be?
+- Assume your [system prompt](/practical-rag-guide/reference/glossary/#system-prompt) is public. Does it contain anything that shouldn't be?
 
 ## Key takeaways
 

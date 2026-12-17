@@ -25,7 +25,7 @@ RAG is a way of putting the right notes on the desk before the model starts writ
 
 ## Tokens
 
-Models don't read characters or words. They read *tokens*, short chunks of text produced by a tokenizer. A common
+Models don't read characters or words. They read *tokens*, short chunks of text produced by a [tokenizer](/practical-rag-guide/reference/glossary/#tokenizer). A common
 English word is often one token; a rare word, a long number or a piece of code may be split into several. As a
 rough rule for English prose, one token is about three quarters of a word, but the real count depends on the model's
 tokenizer and the language. Always measure with the tokenizer your provider documents rather than guessing.
@@ -73,7 +73,7 @@ Common triggers:
 - The fact was never in the training data (private or recent information).
 - The fact appeared rarely, so the model's memory of it is weak.
 - The question assumes something false ("Why did our Q3 launch slip?" when it didn't), and the model plays along.
-- The prompt asks for detail such as a citation, a figure or a quote that the model can't actually recall.
+- The prompt asks for detail such as a [citation](/practical-rag-guide/reference/glossary/#citation), a figure or a quote that the model can't actually recall.
 
 ## How grounding helps
 

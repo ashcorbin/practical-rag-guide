@@ -8,8 +8,8 @@ sidebar:
 import { Code, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 import indexer from '../../../../../examples/02-pipeline/index_documents.py?raw';
 
-Indexing is the step that turns your chunks into something searchable: each chunk is embedded and stored in a
-vector store together with an ID and metadata. Done carefully, it lets you cite sources, filter results and update
+Indexing is the step that turns your [chunks](/practical-rag-guide/reference/glossary/#chunk) into something searchable: each chunk is embedded and stored in a
+[vector store](/practical-rag-guide/reference/glossary/#vector-store) together with an ID and metadata. Done carefully, it lets you cite sources, filter results and update
 the index as documents change without rebuilding it from scratch.
 
 ## What one stored record holds
@@ -45,7 +45,7 @@ Metadata is a set of key-value pairs stored next to each vector. Think about thr
   <TabItem label="From the document">
     Copied from what the loader produced, so every chunk knows where it came from.
 
-    - `source`: file path or URL, for links and citations
+    - `source`: file path or URL, for links and [citations](/practical-rag-guide/reference/glossary/#citation)
     - `title`, `type` (pdf, html, markdown), `page` for PDFs
     - Anything you may filter on later: product, language, department, date, and who is allowed to see it
   </TabItem>
@@ -63,7 +63,7 @@ Metadata is a set of key-value pairs stored next to each vector. Think about thr
     - `doc_id`: one stable name per source document, shared by all its chunks
     - `doc_hash`: a fingerprint of the document's text, to detect changes
     - `indexed_at`: when the chunk was written
-    - The embedding model and chunk size, stored once on the collection rather than on every chunk
+    - The [embedding](/practical-rag-guide/reference/glossary/#embedding) model and chunk size, stored once on the collection rather than on every chunk
   </TabItem>
 </Tabs>
 
@@ -123,7 +123,7 @@ go further and write a new version before removing the old one, so a document is
 ## Try it: an incremental indexer
 
 The script below joins the earlier Part 2 examples into one pipeline. It loads the sample folder with
-`load_documents.py`, splits each document with the recursive chunker from `chunking.py`, and stores the chunks in
+`load_documents.py`, splits each document with the [recursive chunker](/practical-rag-guide/reference/glossary/#recursive-chunking) from `chunking.py`, and stores the chunks in
 a [Chroma](https://docs.trychroma.com/) collection on disk. Chroma embeds the text with its default local model,
 the same `all-MiniLM-L6-v2` used in Part 1, so no API key is needed.
 

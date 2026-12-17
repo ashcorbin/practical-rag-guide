@@ -13,14 +13,14 @@ wait matter. This chapter shows where they come from, and what to change first.
 
 ## Where the money goes
 
-Hosted models charge per **token**, the unit of text they read and write. Input and output have different prices. So one
+Hosted models charge per **[token](/practical-rag-guide/reference/glossary/#token)**, the unit of text they read and write. Input and output have different prices. So one
 answer costs:
 
 ```text
 input tokens × input price  +  output tokens × output price
 ```
 
-In RAG, the input is far larger than the output, because every question takes its chunks with it. Here is a calculation
+In RAG, the input is far larger than the output, because every question takes its [chunks](/practical-rag-guide/reference/glossary/#chunk) with it. Here is a calculation
 for a typical large prompt: 1,500 tokens of rules and examples, 15 chunks of 400 tokens, a short question, and an answer
 of 200 tokens.
 
@@ -46,7 +46,7 @@ These are arithmetic results based on [OpenAI's price list](https://developers.o
 - **The number of chunks comes next.** Sending 5 instead of 15 almost halves the cost.
 - **One of the rows is more expensive than doing nothing.** More about that [below](#prompt-caching-at-the-provider).
 
-Embeddings hardly matter. A question of 30 tokens costs a fraction of a thousandth of a cent, and even a collection of 20
+[Embeddings](/practical-rag-guide/reference/glossary/#embedding) hardly matter. A question of 30 tokens costs a fraction of a thousandth of a cent, and even a collection of 20
 million tokens costs 40 cents to embed at $0.02 per million. What adds up is every *extra model call*: rewriting,
 routing, checking, and above all [agents](/practical-rag-guide/guide/03-advanced/agentic-retrieval/#is-it-worth-it).
 
@@ -81,7 +81,7 @@ duration of each one. Usually it isn't the vector search, so a faster database w
 | **Use a smaller model** for rewriting and routing | First word | Quality, so test it |
 
 Streaming is the first thing to do. It doesn't make anything faster, but someone who's already reading isn't waiting. It
-does conflict with checks of the finished answer. A common compromise is to stream the text, check the citations at the
+does conflict with checks of the finished answer. A common compromise is to stream the text, check the [citations](/practical-rag-guide/reference/glossary/#citation) at the
 end, and remove or mark those that fail. For topics where a wrong answer does harm, wait for the check instead.
 
 For steps at the same time, look for those that don't need each other's results. Keyword and vector search can run in
@@ -135,7 +135,7 @@ The fourth line above is a missed chance: same meaning, but other words. A **sem
 also returns an answer for a *similar* question. The trouble is the third line. "How heavy is the Ridge 2?" and "How heavy
 is the Ridge 3?" are about as similar as two questions can be, and they need different answers.
 
-No threshold separates the two cases cleanly. The authors of
+No [threshold](/practical-rag-guide/reference/glossary/#threshold) separates the two cases cleanly. The authors of
 [a study on semantic caches](https://arxiv.org/abs/2502.03771) found that the similarities of correct and incorrect hits
 overlap heavily. On their search queries, a threshold of 0.99 still led to an error rate of 1.7%.
 
@@ -194,7 +194,7 @@ paying extra for nothing.
 
 Two different things go by this name.
 
-**Several texts in one call.** Embedding models and rerankers accept a list. One call with 100 chunks is much faster than
+**Several texts in one call.** Embedding models and [rerankers](/practical-rag-guide/reference/glossary/#reranking) accept a list. One call with 100 chunks is much faster than
 100 calls, because you save the round trips. All examples in this guide do that for indexing.
 
 **Work that can wait.** Some providers offer a lower price if you can wait for the result. With

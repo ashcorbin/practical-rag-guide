@@ -56,7 +56,7 @@ This isn't glamorous, but it's fast, and when something goes wrong you know whic
 
 ### Check and retry
 
-Here a model reads the retrieved chunks before you answer, and says whether they're enough. If not, it writes a better
+Here a model reads the retrieved [chunks](/practical-rag-guide/reference/glossary/#chunk) before you answer, and says whether they're enough. If not, it writes a better
 query and you search once more:
 
 ```mermaid
@@ -98,7 +98,7 @@ points and answers by up to 15 points on four multi-hop datasets, compared with 
 ## A search agent with limits
 
 The loop below is complete apart from the search function, which can be anything from this part of the guide. It returns
-the answer and the number assigned to each chunk, so that citations can be resolved.
+the answer and the number assigned to each chunk, so that [citations](/practical-rag-guide/reference/glossary/#citation) can be resolved.
 
 ```python title="Search as a tool (openai 3.66.0)"
 import json
@@ -176,7 +176,7 @@ Four details make the difference between a demo and something you can run:
   has. Without that, you'd stop in the middle and have nothing to show for the cost.
 - **Chunk numbers stay stable.** A chunk that shows up in round one and again in round three keeps its number, so
   [citations](/practical-rag-guide/guide/02-pipeline/citations/) still work.
-- **Known chunks aren't sent twice.** This saves tokens, and "nothing new" tells the model that it's going in circles.
+- **Known chunks aren't sent twice.** This saves [tokens](/practical-rag-guide/reference/glossary/#token), and "nothing new" tells the model that it's going in circles.
 - **The tool says what it can't do.** Otherwise the model will try three different wordings to find an order status in
   the product manuals.
 
@@ -220,7 +220,7 @@ the repeated part and can shorten the wait for the first word, but every round s
 
 A [2026 comparison](https://aclanthology.org/2026.acl-industry.5/) of agents with well-built fixed pipelines found no
 general winner. The agents were better at rewriting queries, and the fixed pipelines were better at picking the best
-documents, through reranking. On average, the agents used about 3.3 times the input tokens and took 1.5 times as long.
+documents, through [reranking](/practical-rag-guide/reference/glossary/#reranking). On average, the agents used about 3.3 times the input tokens and took 1.5 times as long.
 
 A reasonable way to decide:
 

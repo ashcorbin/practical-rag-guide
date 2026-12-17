@@ -8,15 +8,15 @@ sidebar:
 import { Code, Steps } from '@astrojs/starlight/components';
 import demo from '../../../../../examples/02-pipeline/retrieval_basics.py?raw';
 
-With an index built, retrieval looks simple: embed the question and fetch the nearest chunks. Three settings decide
+With an index built, retrieval looks simple: embed the question and fetch the nearest [chunks](/practical-rag-guide/reference/glossary/#chunk). Three settings decide
 what the model actually gets to read, though: how many chunks you take, how close a chunk must be to count, and
 whether you allow several chunks that say the same thing.
 
 ## What a search returns
 
-A vector search returns a **ranked list**: chunk IDs, their text and metadata, and a score for each. Depending on
+A vector search returns a **ranked list**: chunk IDs, their text and [metadata](/practical-rag-guide/reference/glossary/#metadata), and a score for each. Depending on
 the store, the score is either a *similarity* (higher is closer) or a *distance* (lower is closer). Chroma, used in
-this guide, reports distance. With the cosine space it's the **cosine distance**, which is 1 minus the cosine
+this guide, reports distance. With the cosine space it's the **[cosine distance](/practical-rag-guide/reference/glossary/#cosine-similarity)**, which is 1 minus the cosine
 similarity from the embeddings chapter, so 0 means "same direction" and larger numbers mean less alike.
 
 Check which one your store gives you before writing any rule like "keep results above 0.8". Getting it backwards
@@ -24,17 +24,17 @@ keeps exactly the wrong chunks.
 
 ## Top-k: how many chunks
 
-*Top-k* means "return the *k* closest chunks". It's the default in every vector store and framework, and `k` is
+*Top-k* means "return the *k* closest chunks". It's the default in every [vector store](/practical-rag-guide/reference/glossary/#vector-store) and framework, and `k` is
 the most important retrieval setting you'll choose.
 
 - **Too small** and the answer may not be in what you retrieved, especially when it's spread over two chunks or
   the best match is ranked second or third.
-- **Too large** and the prompt fills with loosely related text. That costs tokens and latency, and irrelevant
+- **Too large** and the prompt fills with loosely related text. That costs [tokens](/practical-rag-guide/reference/glossary/#token) and [latency](/practical-rag-guide/reference/glossary/#latency), and irrelevant
   passages can distract the model or lead it to blend in facts that don't apply.
 
 A small number of chunks, such as 3 to 5, is a common starting point. The right value depends on chunk size (more
 small chunks or fewer large ones), on whether questions tend to need one fact or several, and on your model's
-context budget. Choose it the same way as everything else in this part: [measure retrieval](/practical-rag-guide/guide/04-operations/evaluating-retrieval/) on a test set (Part 4)
+context budget. Choose it the same way as everything else in this part: [measure retrieval](/practical-rag-guide/guide/04-operations/evaluating-retrieval/) on a [test set](/practical-rag-guide/reference/glossary/#test-set) (Part 4)
 and look at what the model receives.
 
 :::note[Top-k always returns k results]
@@ -60,7 +60,7 @@ flowchart LR
 ```
 
 The hard part is choosing the number. Scores aren't probabilities, and their range depends heavily on the
-embedding model: one model's "clearly relevant" can be another's "barely related". Short questions also tend to
+[embedding](/practical-rag-guide/reference/glossary/#embedding) model: one model's "clearly relevant" can be another's "barely related". Short questions also tend to
 score differently from long ones. So never copy a threshold from somewhere else. Calibrate it:
 
 <Steps>

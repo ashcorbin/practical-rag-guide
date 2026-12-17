@@ -8,7 +8,7 @@ sidebar:
 import { Code, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 import demo from '../../../../../examples/04-operations/trace_rag.py?raw';
 
-A customer writes: "Your assistant told me something wrong yesterday." Can you find out what it searched for, which chunks
+A customer writes: "Your assistant told me something wrong yesterday." Can you find out what it searched for, which [chunks](/practical-rag-guide/reference/glossary/#chunk)
 it got and what it answered? If not, all you can do is guess. This chapter shows what to record so that you can look it
 up, and how to spot problems that nobody reports.
 
@@ -18,7 +18,7 @@ A RAG system rarely fails with an error. The server returns status 200, the answ
 right chunk was at rank 9. In a normal log, that request looks like every other one.
 
 What you need is a **trace**: the record of one question on its way through the system. It's made up of **spans**, one for
-each step, with a start, an end and a set of **attributes** (named values such as the model or the number of tokens).
+each step, with a start, an end and a set of **attributes** (named values such as the model or the number of [tokens](/practical-rag-guide/reference/glossary/#token)).
 Spans are nested, so you can see which step belongs to which.
 
 ```mermaid
@@ -122,7 +122,7 @@ they're the ones you'll look at first.
 
 ## Run the example
 
-The script sends the test set of the last chapters through a small pipeline and records a trace for each question.
+The script sends the [test set](/practical-rag-guide/reference/glossary/#test-set) of the last chapters through a small pipeline and records a trace for each question.
 Without an API key, a stand-in takes the place of the model: it repeats the best chunk, or gives up if the search score is
 low. That's enough to see how traces work.
 
