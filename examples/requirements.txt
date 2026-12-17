@@ -63,3 +63,6 @@ opentelemetry-sdk==1.46.2
 opentelemetry-exporter-otlp-proto-http==1.46.2
 # Optional: the automatic OpenAI spans shown on the observability page.
 opentelemetry-instrumentation-genai-openai==1.4b0
+
+# 04-operations/cost_latency.py needs only the standard library; "measure" also uses openai and
+# pydantic (pinned above).

@@ -213,8 +213,9 @@ person's approval for any tool that changes something. The security chapter in P
 
 Every round is another model call, and each call sends everything found so far again. The input therefore grows faster
 than the number of rounds. If each search adds 1,000 tokens, four searches followed by an answer send about
-0 + 1,000 + 2,000 + 3,000 + 4,000 = 10,000 tokens of results, compared with 1,000 for a single search. Prompt caching
-lowers the price of the repeated part, but not the waiting time for each call.
+0 + 1,000 + 2,000 + 3,000 + 4,000 = 10,000 tokens of results, compared with 1,000 for a single search. [Prompt
+caching](/practical-rag-guide/guide/04-operations/cost-and-latency/#prompt-caching-at-the-provider) lowers the price of
+the repeated part and can shorten the wait for the first word, but every round still adds a call.
 
 A [2026 comparison](https://aclanthology.org/2026.acl-industry.5/) of agents with well-built fixed pipelines found no
 general winner. The agents were better at rewriting queries, and the fixed pipelines were better at picking the best

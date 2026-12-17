@@ -1,0 +1,326 @@
+---
+title: "Cost and latency: caching, batching and model choice"
+description: Where the money and the waiting time go in a RAG system, which changes make the biggest difference, and which ones can give users a wrong answer.
+sidebar:
+  order: 5
+---
+
+import { Code, Steps } from '@astrojs/starlight/components';
+import demo from '../../../../../examples/04-operations/cost_latency.py?raw';
+
+A prototype answers ten questions a day, and nobody looks at the bill. With ten thousand questions, both the bill and the
+wait matter. This chapter shows where they come from, and what to change first.
+
+## Where the money goes
+
+Hosted models charge per **token**, the unit of text they read and write. Input and output have different prices. So one
+answer costs:
+
+```text
+input tokens × input price  +  output tokens × output price
+```
+
+In RAG, the input is far larger than the output, because every question takes its chunks with it. Here is a calculation
+for a typical large prompt: 1,500 tokens of rules and examples, 15 chunks of 400 tokens, a short question, and an answer
+of 200 tokens.
+
+```text title="cost_latency.py estimate"
+7530 input tokens (1500 fixed), 200 output tokens
+
+                                      per 1,000  compared
+gpt-6.2-sol, no prompt caching           $17.06       +0%
+  default caching, never reused          $20.82      +22%
+  fixed part read from cache             $14.21      -17%
+  5 chunks instead of 15                  $9.06      -47%
+  half as long an answer                 $16.06       -6%
+  answer cache, 20% hits                 $13.65      -20%
+  batch processing                        $8.53      -50%
+gpt-6.1-terra                             $8.53      -50%
+gpt-6-luna                                $0.85      -95%
+```
+
+These are arithmetic results based on [OpenAI's price list](https://developers.openai.com/api/docs/pricing) from December
+2026, not measurements. Prices change, but three things stay true:
+
+- **The model is the biggest lever.** The cheapest one here costs a twentieth of the strongest.
+- **The number of chunks comes next.** Sending 5 instead of 15 almost halves the cost.
+- **One of the rows is more expensive than doing nothing.** More about that [below](#prompt-caching-at-the-provider).
+
+Embeddings hardly matter. A question of 30 tokens costs a fraction of a thousandth of a cent, and even a collection of 20
+million tokens costs 40 cents to embed at $0.02 per million. What adds up is every *extra model call*: rewriting,
+routing, checking, and above all [agents](/practical-rag-guide/guide/03-advanced/agentic-retrieval/#is-it-worth-it).
+
+## Where the time goes
+
+**Latency** is the time a user waits. Two values matter, and they need different remedies:
+
+- **Time to first token:** until the first word appears. It contains every step before the answer, plus the time the model
+  needs to read the prompt.
+- **Total time:** until the last word. It also depends on how long the answer is, because a model writes one token after
+  another.
+
+```mermaid
+flowchart LR
+  subgraph F[Time to first token]
+    direction LR
+    A[Rewrite,<br/>route] --> B[Search] --> C[Rerank] --> D[Model reads<br/>the prompt]
+  end
+  D --> E[Model writes<br/>the answer]
+```
+
+Don't guess which step is slow. Your [traces](/practical-rag-guide/guide/04-operations/observability/) already have the
+duration of each one. Usually it isn't the vector search, so a faster database wouldn't be noticed.
+
+| What to do | Helps with | Price you pay |
+| --- | --- | --- |
+| **Stream the answer**, so that words appear as they're written | First word | You can't check the answer before the user sees it |
+| **Ask for shorter answers** | Total time | None, if users don't miss anything |
+| **Run independent steps at the same time** | First word | A little more code |
+| **Skip steps that aren't needed**, such as rewriting a first question | First word | A rule you have to maintain |
+| **Send fewer chunks** | Both, a little | Recall, so test it |
+| **Use a smaller model** for rewriting and routing | First word | Quality, so test it |
+
+Streaming is the first thing to do. It doesn't make anything faster, but someone who's already reading isn't waiting. It
+does conflict with checks of the finished answer. A common compromise is to stream the text, check the citations at the
+end, and remove or mark those that fail. For topics where a wrong answer does harm, wait for the check instead.
+
+For steps at the same time, look for those that don't need each other's results. Keyword and vector search can run in
+parallel. So can the search for the original question and the rewriting, and if the rewritten question turns out the
+same, you've lost nothing.
+
+## Caching: don't do the same work twice
+
+A **cache** keeps a result so that the next identical request gets it at once. In a RAG system, there are several places
+for one:
+
+| What you keep | Key | Becomes invalid when |
+| --- | --- | --- |
+| Embeddings of chunks | Text of the chunk and embedding model | Never. A changed text has a new key |
+| Embedding or rewrite of a question | Question, model and prompt | The model or prompt changes |
+| Search results | Question, filters, access rights | The index changes |
+| Finished answers | All of the above, plus the answering model and prompt | Any of them changes |
+| Beginning of the prompt | Handled by the provider | After some time |
+
+The first one belongs in every project. If you rebuild the index, only new and changed chunks need embedding.
+
+### Caching finished answers
+
+This saves the most per hit: no model call, no wait. It's also where you can do the most damage. **Everything that can
+change the answer has to be part of the key.** If you forget the access rights, an employee's answer ends up with a
+customer. If you forget the index version, the cache repeats last month's prices.
+
+The example script shows what may be reused and what may not:
+
+```text title="cost_latency.py cache"
+miss  How heavy is the Ridge 2?           first time
+hit   how heavy is the  ridge 2           same question, typed differently
+miss  How heavy is the Ridge 3?           one character apart, another answer
+miss  What's the weight of the Ridge 2?   same meaning, other words
+miss  How heavy is the Ridge 2?           may see more documents
+miss  How heavy is the Ridge 2?           documents were updated
+```
+
+More rules that prevent trouble:
+
+- Only cache questions that stand on their own. "And in blue?" has a different answer in every conversation.
+- Don't keep errors, and don't keep answers to personal questions ("Where's my order?").
+- Delete entries after a fixed time, even if you think the key covers everything.
+
+Before building it, check your logs for how many questions really repeat word for word. In a shop, it may be many. In a
+research tool, hardly any.
+
+### Semantic caching: tempting and risky
+
+The fourth line above is a missed chance: same meaning, but other words. A **semantic cache** compares embeddings and
+also returns an answer for a *similar* question. The trouble is the third line. "How heavy is the Ridge 2?" and "How heavy
+is the Ridge 3?" are about as similar as two questions can be, and they need different answers.
+
+No threshold separates the two cases cleanly. The authors of
+[a study on semantic caches](https://arxiv.org/abs/2502.03771) found that the similarities of correct and incorrect hits
+overlap heavily. On their search queries, a threshold of 0.99 still led to an error rate of 1.7%.
+
+So use it for small talk and general questions at most. Product names, numbers, dates and negations are exactly what
+embeddings blur. A safer way to reach the same goal is to collect your 50 most frequent questions and write good answers
+to them yourself.
+
+### Prompt caching at the provider
+
+Models read a prompt from start to end. If two prompts *begin* with the same text, the provider can keep the work for
+that part and charge less for it. This is called **prompt caching**. It's different from an answer cache: the model still
+writes a new answer every time.
+
+The rules differ between providers and models. For OpenAI's current models,
+[the documentation](https://developers.openai.com/api/docs/guides/prompt-caching) says:
+
+- It's on by default, for prompts of 1,024 tokens or more.
+- Reading from the cache costs a tenth of the normal input price or less. **Writing to it costs 1.25 times the normal
+  price.**
+- By default, everything up to the end of the last user message is written.
+
+Now think of a RAG prompt. The rules are the same every time, but the chunks are different. So by default, you may pay
+extra to write the whole prompt to the cache, and then never read it again. That's the row with +22%.
+
+The remedy has two parts. First, put what never changes at the start: rules, examples, output format. Then come the
+chunks, and the question last. A date or a user name in the first line ruins it. Second, mark where the fixed part ends:
+
+```python title="Cache the fixed part only"
+response = client.responses.create(
+    model="gpt-6.2-sol",
+    prompt_cache_options={"mode": "explicit"},  # only write what is marked below
+    input=[
+        {"role": "developer", "content": [
+            {"type": "input_text", "text": RULES_AND_EXAMPLES,
+             "prompt_cache_breakpoint": {"mode": "explicit"}},
+        ]},
+        {"role": "user", "content": f"<sources>\n{sources}\n</sources>\n\n{question}"},
+    ],
+)
+print(response.usage.input_tokens_details.cached_tokens)       # read from the cache
+print(response.usage.input_tokens_details.cache_write_tokens)  # written to it
+```
+
+If your fixed part is shorter than 1,024 tokens, there's nothing to cache. Then use `explicit` without a mark, which
+switches caching off. And don't pad the rules to reach the limit: the cheapest token is still the one you don't send.
+
+The default works well when the prompt only grows at the end. That's the case for agents, which send everything found so
+far with each round.
+
+:::tip[Measure, don't assume]
+Look at `cached_tokens` and `cache_write_tokens` for a day of real traffic. Lots of writes and few reads mean that you're
+paying extra for nothing.
+:::
+
+## Batching: for work that nobody waits for
+
+Two different things go by this name.
+
+**Several texts in one call.** Embedding models and rerankers accept a list. One call with 100 chunks is much faster than
+100 calls, because you save the round trips. All examples in this guide do that for indexing.
+
+**Work that can wait.** Some providers offer a lower price if you can wait for the result. With
+[OpenAI's Batch API](https://developers.openai.com/api/docs/guides/batch), it's half price, and the results arrive within
+24 hours. You upload a file with one request per line:
+
+```json title="requests.jsonl, one line per request"
+{"custom_id": "chunk-0042", "method": "POST", "url": "/v1/responses", "body": {"model": "gpt-6-luna", "input": "Summarise this section in two sentences: …"}}
+```
+
+```python title="Send it, collect the results later"
+file = client.files.create(file=open("requests.jsonl", "rb"), purpose="batch")
+batch = client.batches.create(
+    input_file_id=file.id, endpoint="/v1/responses", completion_window="24h")
+
+batch = client.batches.retrieve(batch.id)  # later, for example every few minutes
+if batch.status == "completed" and batch.output_file_id:
+    results = client.files.content(batch.output_file_id).text
+```
+
+The results may come back in a different order, so match them by `custom_id`. Failed requests are in a separate file,
+`error_file_id`. Don't forget to look there.
+
+In a RAG system, this suits [summaries for the index](/practical-rag-guide/guide/03-advanced/hierarchical-indexes/),
+embedding a large collection for the first time, generating test questions, and the daily
+[check of a sample of answers](/practical-rag-guide/guide/04-operations/evaluating-answers/#from-test-set-to-production).
+It doesn't suit anything that a user is waiting for.
+
+## Choosing a model
+
+The price list makes the cheapest model look like an easy choice. But what matters is the cost of a *correct* answer. A
+wrong one can lead to a support call, and that quickly costs more than a thousand good answers.
+
+<Steps>
+
+1. **Start with a strong model** and get the system working. Then you know that remaining mistakes come from the search
+   or the documents.
+2. **Set a target** on your [test set](/practical-rag-guide/guide/04-operations/building-a-test-set/), for example: at
+   least 95% faithful, and no answers to questions that the documents don't cover.
+3. **Go down one size at a time** and run the test set for each. Stop at the last model that still meets the target.
+4. **Read the new mistakes.** Ten more vague answers are something else than one wrong safety instruction.
+5. **Repeat the test** when a new model comes out or the old one is switched off.
+
+</Steps>
+
+A small model is often good enough in RAG, because it doesn't need to *know* the answer. It only has to find it in the
+text and repeat it correctly. Where small models fall behind is in combining several sources, spotting a missing
+condition, and saying "not found" when the sources are merely similar.
+
+### Different models for different steps
+
+| Step | What usually works |
+| --- | --- |
+| Rewriting, routing | The smallest model, or plain code |
+| Simple answers from one chunk | A small model |
+| Comparing, calculating, several sources | A larger model |
+| Judging answers in tests | A larger model than the one that answers |
+
+You can also send a question to a small model first and only ask the larger one if the first says "not found" or fails a
+[check](/practical-rag-guide/guide/04-operations/evaluating-answers/#check-what-you-can-in-code-first). That works if
+most questions are simple. But those that go on to the second model wait twice, and confident mistakes by the small one
+pass through unnoticed.
+
+Also look at **reasoning**. Many models think before they answer. These hidden tokens are charged as output and delay the
+first word. For looking up a fact in three paragraphs, you rarely need much of it, so try the lowest setting.
+
+## Run the example
+
+<Steps>
+
+1. Calculate the cost with your own numbers. No API key needed:
+
+   ```bash
+   python examples/04-operations/cost_latency.py estimate --fixed 600 --chunks 8 --chunk 300 --answer 250
+   ```
+
+2. See which questions an answer cache may reuse:
+
+   ```bash
+   python examples/04-operations/cost_latency.py cache
+   ```
+
+3. Measure real calls. You get the time for the search, the first word and the full answer, along with the price:
+
+   ```bash
+   export OPENAI_API_KEY=...
+   python examples/04-operations/cost_latency.py measure --limit 10
+   python examples/04-operations/cost_latency.py measure --limit 10 --k 1
+   python examples/04-operations/cost_latency.py measure --limit 10 --model gpt-6.2-sol
+   ```
+
+</Steps>
+
+Run each measurement several times and at different times of day. Response times of hosted models vary a lot, and a
+single run proves nothing. The prices are at the top of the script, so check them first.
+
+<Code code={demo} lang="python" title="examples/04-operations/cost_latency.py" />
+
+## Protect yourself from surprises
+
+- **Limit the output** with `max_output_tokens`, the number of rounds an agent may take, and the length of a question.
+- **Limit requests per user**, or one script can use up your monthly budget in a night.
+- **Set a budget alert** at the provider, and watch the cost per answer in your traces. It shows a mistake earlier than
+  the monthly bill does.
+- **Set a timeout and repeat with growing pauses.** If the model is unavailable, show the search results. They're still
+  useful to the user.
+
+## In which order?
+
+1. Measure the steps with traces.
+2. Stream the answer.
+3. Send fewer, better chunks. [Reranking](/practical-rag-guide/guide/03-advanced/reranking/) often makes that possible.
+4. Check your prompt caching, so you don't pay for writes that are never read.
+5. Try a smaller model against the test set.
+6. Move everything that can wait into batches.
+7. Cache finished answers, if your logs show enough repeated questions.
+
+After each step, run the test set again. A system that's fast, cheap and wrong hasn't saved anything.
+
+## Key takeaways
+
+- Chunks make up most of the input, so the number of chunks and the choice of model decide the cost.
+- Stream answers. The time until the first word counts more than the total time.
+- The key of an answer cache needs everything that can change the answer, above all access rights and the index version.
+- Avoid semantic caches for questions with names, numbers or dates. Similar questions can have different answers.
+- Put the fixed part of a prompt first. Check whether prompt caching saves money or costs extra, because in RAG it can do
+  either.
+- Use batch processing for everything that nobody is waiting for.
+- Choose the smallest model that meets your target on the test set, separately for each step.
