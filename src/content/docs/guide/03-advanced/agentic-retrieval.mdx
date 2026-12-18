@@ -6,10 +6,21 @@ sidebar:
 ---
 
 import { Steps } from '@astrojs/starlight/components';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 Some questions can't be answered with one search, because you only know what to look for next after reading the first
 result. This chapter covers three ways to search in several steps, from a fixed sequence to a model that decides by
 itself, and when the extra cost pays off.
+
+<WhatYoullLearn>
+
+- Which questions need a second search that depends on the first
+- Three levels of freedom, from fixed steps to an agent that decides itself
+- How to give a search agent limits
+- What goes wrong, and when the extra cost pays off
+
+</WhatYoullLearn>
 
 ## Questions that need a second search
 
@@ -249,6 +260,8 @@ five is a problem that a single run hides.
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - If you can write down all searches before the first one, use decomposition. Multi-step retrieval is for chains, where
   one search depends on the result of another.
 - Choose the least freedom that works: fixed steps, then check and retry, then an agent.
@@ -256,3 +269,5 @@ five is a problem that a single run hides.
 - Errors multiply with every hop, so get the single search right first.
 - Agents cost several times as many tokens as one search. Send them only the questions that need it.
 - Test the path as well as the answer, and run each question more than once.
+
+</KeyTakeaways>

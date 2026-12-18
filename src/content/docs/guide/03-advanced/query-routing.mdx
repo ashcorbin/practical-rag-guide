@@ -7,9 +7,20 @@ sidebar:
 
 import { Code, Steps } from '@astrojs/starlight/components';
 import demo from '../../../../../examples/03-advanced/query_routing.py?raw';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 Sooner or later, one index isn't enough. Product data, help pages and live order status differ in structure, owner and
 update rhythm. A router looks at each question and decides where to search, and whether to search at all.
+
+<WhatYoullLearn>
+
+- When one index stops being enough
+- Three ways to route a question: rules, examples and a model
+- How to combine them and fail safely when the router is unsure
+- How to test a router before you trust it
+
+</WhatYoullLearn>
 
 ## Do you need more than one index?
 
@@ -199,9 +210,13 @@ Frameworks offer routers too. See LlamaIndex's
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - Add a second index only if the sources need different handling. For different topics, one index with a filter is simpler.
 - Routing is most useful for destinations that aren't an index, such as APIs and databases.
 - Go from cheap to expensive: rules for certain cases, example questions for common ones, a model for the rest.
 - Let every router say "not sure", and search everything when that happens. An extra search costs little, a wrong route
   loses the answer.
 - Keep "nothing fits" separate from "not sure", and check permissions at the destination, never in the router.
+
+</KeyTakeaways>

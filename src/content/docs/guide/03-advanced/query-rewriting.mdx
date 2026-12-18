@@ -7,10 +7,21 @@ sidebar:
 
 import { Code, Steps } from '@astrojs/starlight/components';
 import demo from '../../../../../examples/03-advanced/query_transforms.py?raw';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 Part 2 searched with the user's question exactly as they typed it. This chapter changes the search input instead:
 a model rewrites the question, expands it into several queries, or writes a hypothetical answer to search with.
 Each technique costs one extra model call and fixes a different kind of miss.
+
+<WhatYoullLearn>
+
+- Why the user's question isn't always the best search query
+- How query rewriting, multi-query expansion and HyDE each change what you search for
+- How to merge several result lists with reciprocal rank fusion
+- What each technique costs, and which kind of miss it fixes
+
+</WhatYoullLearn>
 
 ## Why the question isn't always the best query
 
@@ -227,6 +238,8 @@ Exact ranks depend on the embedding model, so read the output by comparing the f
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - Users and documents use different words and shapes of text. Changing the query, not just the index, can close
   that gap.
 - Rewriting produces one query in your documents' vocabulary. Give it a glossary, keep details and negations, and
@@ -237,3 +250,5 @@ Exact ranks depend on the embedding model, so read the output by comparing the f
   the question and skip it for exact lookups.
 - Each technique adds a model call and latency. Use a small model, run calls in parallel, cache, and keep a
   technique only if it beats the plain question on your test set.
+
+</KeyTakeaways>

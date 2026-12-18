@@ -7,10 +7,21 @@ sidebar:
 
 import { Code, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 import demo from '../../../../../examples/03-advanced/small_to_big.py?raw';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 A [chunk](/practical-rag-guide/reference/glossary/#chunk) has two jobs: being *found* and being *read*. Small chunks are easier to find, and large chunks are easier to
 understand. Small-to-big retrieval stops looking for a compromise: it searches one kind of unit and sends the model
 another.
+
+<WhatYoullLearn>
+
+- Why one chunk size can't be best for both finding and reading
+- How sentence-window retrieval and parent documents work
+- Which of the two fits your documents
+- How to store the links between small and large units
+
+</WhatYoullLearn>
 
 ## One chunk size, two jobs
 
@@ -209,6 +220,8 @@ it.
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - Small units are easier to find, larger ones are easier to understand. Small-to-big uses each where it's strong.
 - A sentence window adds the neighbours of each hit. It suits running text. Merge overlapping windows, and don't cross
   section borders.
@@ -216,3 +229,5 @@ it.
   once, and cap the total size.
 - Store positions and parent IDs at indexing time, and update children and parents together.
 - Judge it by the facts that reach the model and by the tokens used, not by similarity scores.
+
+</KeyTakeaways>

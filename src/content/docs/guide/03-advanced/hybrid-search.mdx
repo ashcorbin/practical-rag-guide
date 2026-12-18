@@ -7,9 +7,20 @@ sidebar:
 
 import { Code, Steps } from '@astrojs/starlight/components';
 import demo from '../../../../../examples/03-advanced/hybrid_search.py?raw';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 Vector search finds text that means the same thing. Keyword search finds text that contains the same words. Hybrid
 search runs both and merges the results, because real users ask both kinds of question, often in the same sentence.
+
+<WhatYoullLearn>
+
+- What vector search misses that keyword search finds, and the other way round
+- How BM25 scores a match, and why the tokenizer matters
+- How to merge two ranked lists whose scores can't be compared
+- When hybrid search is worth the second index
+
+</WhatYoullLearn>
 
 ## What each search misses
 
@@ -235,6 +246,8 @@ both can hide that one group improved while the other got worse.
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - Embeddings blur exact terms such as codes and names. Keyword search matches them exactly but misses paraphrases.
 - BM25 rewards rare words, gives diminishing credit for repetition, and corrects for chunk length.
 - How you split text into tokens decides what BM25 can match. Keep codes whole, and use the same tokenizer for
@@ -243,3 +256,5 @@ both can hide that one group improved while the other got worse.
   questions better.
 - Fusion can push a wrong keyword match above a correct vector result. Drop zero-score matches, fuse plenty of
   candidates, and measure lookups and descriptions separately.
+
+</KeyTakeaways>

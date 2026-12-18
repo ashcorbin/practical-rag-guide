@@ -6,9 +6,20 @@ sidebar:
 ---
 
 import { Steps } from '@astrojs/starlight/components';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 Search and [reranking](/practical-rag-guide/reference/glossary/#reranking) give you a list of good candidates. Two decisions remain before the model sees them: how many to
 keep, and in which order. The first one usually matters more, although the second one is more famous.
+
+<WhatYoullLearn>
+
+- What "lost in the middle" means, and how much it matters for current models
+- How to trim the context to a budget, and why that usually matters more than order
+- How to order the chunks that remain
+- How to test both on your own model
+
+</WhatYoullLearn>
 
 ## What "lost in the middle" means
 
@@ -197,6 +208,8 @@ above". By then, the original rule is thousands of tokens away.
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - Models can overlook information in the middle of a long context. How much depends on the model, the length and the task.
 - Passages that look right but aren't do more harm in real RAG systems than position, so remove before you reorder.
 - Trim per question: relevance cut-off, near-duplicates, limit per document, then a token budget.
@@ -204,3 +217,5 @@ above". By then, the original rule is thousands of tokens away.
   contexts where a test shows a benefit.
 - Number sources after ordering them, or citations will point to the wrong place.
 - A position test with your own questions and real distractors settles the question for your model.
+
+</KeyTakeaways>
