@@ -7,10 +7,21 @@ sidebar:
 
 import { Code, Steps } from '@astrojs/starlight/components';
 import demo from '../../../../../examples/03-advanced/self_query.py?raw';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 "Under 400 euros", "updated this year" and "only what I'm allowed to see" aren't about similarity. They're either true
 or false for a [chunk](/practical-rag-guide/reference/glossary/#chunk). This chapter uses [metadata](/practical-rag-guide/reference/glossary/#metadata) to enforce such conditions, and then lets a model pick the conditions
 out of a question, which is known as *self-querying*.
+
+<WhatYoullLearn>
+
+- Why conditions like price, date or permission can't be left to similarity
+- How to filter on metadata in a vector store
+- How self-querying lets a model pull filter values out of a question
+- Why access control must stay in your code, never in the model's hands
+
+</WhatYoullLearn>
 
 ## Why similarity can't do this
 
@@ -226,6 +237,8 @@ filters that should have been empty.
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - Use similarity for soft wishes and filters for hard conditions. Embeddings don't understand numbers, dates or limits.
 - Store filter fields with fixed values and the right types, and copy them onto every chunk.
 - Check how your database combines filters with vector search. Post-filtering can return too few results.
@@ -233,3 +246,5 @@ filters that should have been empty.
   one.
 - When nothing matches, drop conditions in an order you chose, and tell the user which.
 - Access rules come from the session, are added by code to every search, and are never dropped.
+
+</KeyTakeaways>

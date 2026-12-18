@@ -6,9 +6,20 @@ sidebar:
 ---
 
 import { Card, CardGrid, Steps } from '@astrojs/starlight/components';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 Part 3 covered nine ways to improve retrieval. You won't need all of them. This page helps you find the one that fixes
 the failure in front of you, and shows how the techniques fit together when you use several.
+
+<WhatYoullLearn>
+
+- How to go from a failed question to the technique that fixes it
+- What each Part 3 technique costs, at indexing time and per question
+- In which order the techniques run when you combine them
+- Whether you're ready for Part 4, with a short self-check
+
+</WhatYoullLearn>
 
 ## Start with a failed question
 
@@ -198,9 +209,13 @@ This page said "measure" a lot. Part 4 explains how, and covers what it takes to
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - Start from failed questions, not from techniques. Find out where the right chunk got lost, and fix that stage.
 - Missing from the index: Part 2. Missing from the top 50: query, hybrid search or filters. Missing from the top 5:
   reranking. In the prompt but misused: more surrounding text, fewer chunks, better order.
 - Filters, heading paths and trimming cost almost nothing. Summary indexes and agents cost the most.
 - Combined, the stages run in this order: route, transform, search, fuse, rerank, expand, trim.
 - Add one technique at a time, keep it only if it improves your test results, and remove it when it stops helping.
+
+</KeyTakeaways>

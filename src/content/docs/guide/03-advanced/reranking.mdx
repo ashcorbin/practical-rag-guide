@@ -7,10 +7,21 @@ sidebar:
 
 import { Code, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 import demo from '../../../../../examples/03-advanced/rerank.py?raw';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 Vector search is fast because it never actually compares your question with a [chunk](/practical-rag-guide/reference/glossary/#chunk)'s text, only with a vector made
 from it beforehand. Reranking adds a slower second look: a model reads the question and each candidate chunk side by side
 and puts the candidates in a better order.
+
+<WhatYoullLearn>
+
+- How a cross-encoder differs from comparing embeddings
+- Why you retrieve wide and rerank narrow, and how many candidates to pass on
+- How to choose a reranker and read its scores
+- What reranking costs in latency, and the pitfalls to avoid
+
+</WhatYoullLearn>
 
 ## Two ways to compare a question with a chunk
 
@@ -205,6 +216,8 @@ Exact ranks and times depend on the models and your machine.
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - Bi-encoders compare vectors made separately, which is fast enough for a whole collection. Cross-encoders read
   question and chunk together, which is more accurate but costs one model run per pair.
 - Use both: retrieve 20 to 50 candidates, rerank them, and keep the best 3 to 5.
@@ -214,3 +227,5 @@ Exact ranks and times depend on the models and your machine.
   know".
 - Watch latency, input limits and language support, and keep the reranker only if it changes which chunks reach the
   prompt.
+
+</KeyTakeaways>

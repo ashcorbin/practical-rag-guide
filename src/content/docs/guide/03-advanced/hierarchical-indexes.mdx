@@ -6,10 +6,21 @@ sidebar:
 ---
 
 import { Steps } from '@astrojs/starlight/components';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 Cut a 200-page manual into [chunks](/practical-rag-guide/reference/glossary/#chunk) and each one forgets which manual it came from. With long documents, or many similar
 ones, it helps to index more than one level: summaries to find the right *place*, and chunks to find the right
 *passage*.
+
+<WhatYoullLearn>
+
+- Where a flat index of chunks struggles with long or similar documents
+- The cheap fix first: giving each chunk its document context
+- How two-step search finds the right document, then the right passage
+- How to handle questions about a whole collection, and what each approach costs
+
+</WhatYoullLearn>
 
 ## Where a flat index struggles
 
@@ -190,6 +201,8 @@ return the section around it.
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - A flat index loses track of which document a chunk belongs to, and can't answer questions about a whole document or
   collection.
 - Put the title and heading path in front of each chunk before you build anything more complex.
@@ -199,3 +212,5 @@ return the section around it.
   questions it answers.
 - If summaries can reach the prompt, mark them, link them to their chunks, and check a sample for errors.
 - Questions about totals and themes need counting or map and reduce, not a larger *k*.
+
+</KeyTakeaways>
