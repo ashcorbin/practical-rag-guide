@@ -7,10 +7,21 @@ sidebar:
 
 import { Code, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 import demo from '../../../../../examples/04-operations/trace_rag.py?raw';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 A customer writes: "Your assistant told me something wrong yesterday." Can you find out what it searched for, which [chunks](/practical-rag-guide/reference/glossary/#chunk)
 it got and what it answered? If not, all you can do is guess. This chapter shows what to record so that you can look it
 up, and how to spot problems that nobody reports.
+
+<WhatYoullLearn>
+
+- Why ordinary logs can't explain a wrong answer
+- What to record for every question
+- How to record traces with OpenTelemetry
+- How to read a trace, and find problems that nobody reports
+
+</WhatYoullLearn>
 
 ## Why normal logs aren't enough
 
@@ -276,6 +287,8 @@ fix. Then you can see that the fix works, and you'll notice if the mistake ever 
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - RAG systems fail without an error message. Record one trace per question, with a span for every step.
 - Always record versions, filters, chunk IDs with scores, and tokens. They can't be added later.
 - Return the trace ID with every answer, so a complaint leads straight to its trace.
@@ -284,3 +297,5 @@ fix. Then you can see that the fix works, and you'll notice if the mistake ever 
 - Read traces from the search towards the answer. Most of the time, the cause is in the list of chunks.
 - Refusals and weak scores show you where the system has doubts. For confident mistakes, you need a judge and your own
   eyes on a random sample.
+
+</KeyTakeaways>

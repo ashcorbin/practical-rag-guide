@@ -7,9 +7,20 @@ sidebar:
 
 import { Code, Steps } from '@astrojs/starlight/components';
 import demo from '../../../../../examples/04-operations/cost_latency.py?raw';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 A prototype answers ten questions a day, and nobody looks at the bill. With ten thousand questions, both the bill and the
 wait matter. This chapter shows where they come from, and what to change first.
+
+<WhatYoullLearn>
+
+- Where the money and the waiting time go in a RAG system
+- How answer caching, semantic caching and prompt caching differ, and their risks
+- When batching saves money, and how to choose a model per step
+- What to change first, and how to protect yourself from surprises on the bill
+
+</WhatYoullLearn>
 
 ## Where the money goes
 
@@ -316,6 +327,8 @@ After each step, run the test set again. A system that's fast, cheap and wrong h
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - Chunks make up most of the input, so the number of chunks and the choice of model decide the cost.
 - Stream answers. The time until the first word counts more than the total time.
 - The key of an answer cache needs everything that can change the answer, above all access rights and the index version.
@@ -324,3 +337,5 @@ After each step, run the test set again. A system that's fast, cheap and wrong h
   either.
 - Use batch processing for everything that nobody is waiting for.
 - Choose the smallest model that meets your target on the test set, separately for each step.
+
+</KeyTakeaways>

@@ -7,10 +7,21 @@ sidebar:
 
 import { Code, Steps } from '@astrojs/starlight/components';
 import demo from '../../../../../examples/04-operations/evaluate_answers.py?raw';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 Once [search finds the right facts](/practical-rag-guide/guide/04-operations/evaluating-retrieval/), the next question is
 what the model does with them. Answers are harder to check than search results, because the same fact can be worded in a
 hundred ways. This chapter shows which qualities to check, and how to use a second model as the judge.
+
+<WhatYoullLearn>
+
+- Why faithful, relevant and correct are three different questions
+- What to check in code before you ask a model
+- How to use a second model as a judge, claim by claim
+- How to test the judge against your own labels
+
+</WhatYoullLearn>
 
 ## Three questions about an answer
 
@@ -207,6 +218,8 @@ let its verdict trigger anything that can't be undone.
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - Faithfulness compares the answer with its sources, correctness with a known answer. Check both, since an answer can be
   right by luck or faithful to a wrong source.
 - Use code for refusals, citations, numbers and format. Use a model for meaning.
@@ -214,3 +227,5 @@ let its verdict trigger anything that can't be undone.
 - Prefer named verdicts to grades, ask one question per call, and keep the judge fixed between comparisons.
 - Test the judge against your own labels. What counts is how many bad answers it catches and how many good ones it flags.
 - Combine the results with retrieval recall. Only then do you know whether to fix the search or the prompt.
+
+</KeyTakeaways>

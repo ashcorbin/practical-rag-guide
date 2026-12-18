@@ -6,9 +6,20 @@ sidebar:
 ---
 
 import { Card, CardGrid } from '@astrojs/starlight/components';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 Parts 2 and 3 were about building a RAG system. Part 4 was about knowing whether it works, and keeping it that way once
 other people depend on it. This page puts the pieces together and helps you find the right one again later.
+
+<WhatYoullLearn>
+
+- How the Part 4 chapters form one loop: test, measure, release, observe
+- Which number answers which question
+- Where to look first for common symptoms
+- Where to go next with a system of your own
+
+</WhatYoullLearn>
 
 ## The loop
 
@@ -170,9 +181,13 @@ You've reached the end of the four parts. The best next step is a system of your
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - Evaluation and operations form a loop: test, measure, release, observe, and put failed questions back into the test set.
 - Recall@k and faithfulness are the two numbers to start with. They separate problems of the search from problems of the
   answer.
 - Read a trace before you change anything. It shows which step failed.
 - Cost and security are limits for every change, not tasks for the end of the project.
 - The test set and the traces are worth more than any single technique, because they tell you which technique you need.
+
+</KeyTakeaways>
