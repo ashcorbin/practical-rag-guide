@@ -6,10 +6,21 @@ sidebar:
 ---
 
 import { Steps, CardGrid, Card } from '@astrojs/starlight/components';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 Retrieval Augmented Generation (RAG) is a way to make a language model answer from a body of text you choose,
 rather than only from what it picked up during training. This page explains the problem it solves, walks through
 the basic loop, and covers the cases where it is the wrong tool.
+
+<WhatYoullLearn>
+
+- Why a language model on its own can't answer questions about your private or recent documents
+- The three steps of the RAG loop: retrieve, augment, generate
+- What RAG improves, and what it doesn't fix
+- When a longer prompt, fine-tuning or a database query is the better choice
+
+</WhatYoullLearn>
 
 ## The problem
 
@@ -130,6 +141,8 @@ material is too big to paste, changes often, or needs per-user permissions.
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - RAG gives a model the relevant passages from your documents at question time, instead of relying on what it
   memorized during training.
 - The loop is **retrieve → augment → generate**, plus a one-off step that prepares and indexes the documents.
@@ -137,3 +150,5 @@ material is too big to paste, changes often, or needs per-user permissions.
   doesn't remove it.
 - Skip it when everything fits in the prompt, when you need behavior rather than facts, or when the data is
   structured and should be queried directly.
+
+</KeyTakeaways>

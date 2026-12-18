@@ -6,10 +6,21 @@ sidebar:
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 Everything a language model knows about your question arrives through one channel: the text you send it. This page
 explains how that channel works, why models sometimes make things up, and why filling the channel with the right
 sources (*grounding*) is the core idea behind RAG.
+
+<WhatYoullLearn>
+
+- The difference between what a model learned in training and what you give it in the request
+- What tokens and context windows are, and why a bigger window isn't a free pass
+- Why models hallucinate, and when it's most likely
+- How a grounded prompt turns recall into reading
+
+</WhatYoullLearn>
 
 ## Two kinds of knowledge
 
@@ -125,6 +136,8 @@ into the window. That's what Parts 2 and 3 are about.
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - A model's answer depends on its training (parametric knowledge) and on the text in the request (in-context
   knowledge). Only the second is under your control.
 - Context windows are measured in tokens and shared between the prompt and the answer. Bigger windows cost more and
@@ -133,3 +146,5 @@ into the window. That's what Parts 2 and 3 are about.
   recent or rare information.
 - Grounding turns recall into reading: give numbered sources, restrict the answer to them, and give the model a
   way to say "I don't know".
+
+</KeyTakeaways>

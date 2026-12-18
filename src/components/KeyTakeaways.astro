@@ -1,0 +1,40 @@
+---
+/**
+ * Box for the "Key takeaways" list at the end of a guide page.
+ *
+ * Keep the `## Key takeaways` heading in the page itself, so it stays in the table of contents
+ * and existing links to #key-takeaways keep working. Put the list inside this component:
+ *
+ *   import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
+ *
+ *   ## Key takeaways
+ *
+ *   <KeyTakeaways>
+ *
+ *   - First takeaway.
+ *   - Second takeaway.
+ *
+ *   </KeyTakeaways>
+ */
+---
+
+<div class="takeaways-box">
+  <slot />
+</div>
+
+<style>
+  .takeaways-box {
+    border: 1px solid var(--sl-color-gray-5);
+    border-inline-start: 4px solid var(--sl-color-accent-high);
+    border-radius: 0.5rem;
+    background: var(--sl-color-gray-6);
+    padding: 0.875rem 1.25rem;
+  }
+  .takeaways-box :global(ul) {
+    margin-top: 0;
+    padding-inline-start: 1.25rem;
+  }
+  .takeaways-box :global(li + li) {
+    margin-top: 0.375rem;
+  }
+</style>

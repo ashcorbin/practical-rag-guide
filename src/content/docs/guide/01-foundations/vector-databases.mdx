@@ -6,10 +6,21 @@ sidebar:
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 Once your documents are [embeddings](/practical-rag-guide/reference/glossary/#embedding), you need somewhere to keep them and a fast way to find the ones nearest a
 question. That's the job of a vector database. This page explains how they stay fast, what they offer beyond raw
 search, and how the common options differ.
+
+<WhatYoullLearn>
+
+- Why exact nearest-neighbour search gets slow, and how ANN indexes such as HNSW and IVF fix it
+- What a vector database adds on top of an index: storage, filters, updates and operations
+- How the common options compare
+- How to choose one for your project
+
+</WhatYoullLearn>
 
 ## The problem: nearest neighbours at scale
 
@@ -155,6 +166,8 @@ the vector store. Then switching databases or embedding models is a re-index job
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - Exact nearest-neighbour search compares the query with every vector. It's fine when small, but slows down as the
   data grows.
 - ANN indexes such as HNSW (graphs) and IVF (clusters) search a small part of the data and trade a little recall
@@ -162,3 +175,5 @@ the vector store. Then switching databases or embedding models is a re-index job
 - A vector database adds storage, metadata filtering, hybrid search, updates and operations on top of the index.
 - Pick based on what you already run and your scale: in-process for learning, pgvector if you're on Postgres, a
   dedicated or managed database when you outgrow those.
+
+</KeyTakeaways>
