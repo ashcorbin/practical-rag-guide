@@ -7,6 +7,8 @@ sidebar:
 
 import { Code, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 import demo from '../../../../../examples/02-pipeline/citations.py?raw';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 A citation is a pointer from a sentence in the answer to the [chunk](/practical-rag-guide/reference/glossary/#chunk) it came from. It lets a reader check a claim in
 one click, and when an answer is wrong it shows you whether retrieval or generation caused it. This chapter covers
@@ -172,8 +174,6 @@ exact cited text, so you don't parse anything:
 
 ```python title="Native citations with the Claude API"
 import anthropic
-import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
-import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY from the environment
 results = [
