@@ -7,6 +7,8 @@ sidebar:
 
 import { Code, Steps } from '@astrojs/starlight/components';
 import demo from '../../../../../examples/04-operations/secure_rag.py?raw';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 A RAG system reads documents that other people wrote, and answers with everything it finds. Both are its purpose, and both
 are risks. This chapter covers the three that come up in almost every project: documents that give orders, answers that
@@ -17,6 +19,15 @@ reveal too much, and personal data that ends up in too many places.
 | **Prompt injection** | A customer review tells the model to recommend a fake website | Limit what the model can do and reach |
 | **Missing access control** | An intern asks about salaries and gets an answer | Filter in the search, in code |
 | **Personal data** | Names and order numbers are in logs for years | Store less, mask it, delete it |
+
+<WhatYoullLearn>
+
+- How documents can carry instructions that the model follows
+- Why a better prompt isn't enough, and how to limit the damage
+- How to apply access control inside the search
+- Where personal data ends up, and what masking can and can't do
+
+</WhatYoullLearn>
 
 ## Prompt injection through documents
 
@@ -256,6 +267,8 @@ Try these yourself, and better still, have a colleague try them who enjoys break
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - Documents can contain instructions, and no prompt reliably stops a model from following them. Find out who can write to
   your index.
 - Plan for the case that an attack succeeds: no unnecessary tools, approval for changes, no images and no unknown links in
@@ -266,3 +279,5 @@ Try these yourself, and better still, have a colleague try them who enjoys break
 - Store as little personal data as possible. Embeddings, traces and caches are copies as well, and deletion has to reach
   them.
 - Filters and masking miss things. Use them as one layer of several, never as the only one.
+
+</KeyTakeaways>

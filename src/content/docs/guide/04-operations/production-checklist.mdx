@@ -6,6 +6,8 @@ sidebar:
 ---
 
 import { Steps } from '@astrojs/starlight/components';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 <style>{`
   .contains-task-list { list-style: none; padding-inline-start: 0; }
@@ -13,6 +15,15 @@ import { Steps } from '@astrojs/starlight/components';
 
 A RAG system is never finished, so "Is it ready?" is hard to answer. This page turns that into questions you can answer
 with yes or no, sorted by when you need them. Most points link to the chapter that explains them.
+
+<WhatYoullLearn>
+
+- How to go live in three stages, and what to check before each one
+- What should happen when a part of the system fails
+- How to release changes to prompts, models and the index safely
+- What to do when something goes wrong, and the regular work after launch
+
+</WhatYoullLearn>
 
 Don't work through everything before anyone may use the system. Go live in three stages, and let each one show you what
 the next one needs:
@@ -230,6 +241,8 @@ know and can't find. Often, the best improvement isn't a better search but one m
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - Go live in stages: colleagues, a small group, everyone. Each stage has its own list and a condition for moving on.
 - Access control and a spending limit come before the first tester. Everything else can grow along with the system.
 - Decide for each part what happens when it fails. If access control fails, there's no answer.
@@ -237,3 +250,5 @@ know and can't find. Often, the best improvement isn't a better search but one m
   whole.
 - Build a new index next to the old one. Know the dates on which your models will be switched off.
 - Put the regular work into the calendar, and use refused questions to find missing documents.
+
+</KeyTakeaways>

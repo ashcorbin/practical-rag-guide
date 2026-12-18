@@ -7,9 +7,20 @@ sidebar:
 
 import { Code, Steps } from '@astrojs/starlight/components';
 import demo from '../../../../../examples/04-operations/evaluate_retrieval.py?raw';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 If the right [chunk](/practical-rag-guide/reference/glossary/#chunk) isn't in the prompt, no model can give the right answer. So measure search on its own first. It's
 cheap, takes seconds, needs no language model, and gives the same result every time.
+
+<WhatYoullLearn>
+
+- Why you test search on its own before you test answers
+- How to store questions with quotes as evidence, so the test set survives new chunking
+- What hit rate@k, recall@k and MRR measure, and which one to watch
+- How to tell whether a difference between two setups is real
+
+</WhatYoullLearn>
 
 ## Why not just test the answers?
 
@@ -197,6 +208,8 @@ questions may be fine. For medical guidelines, it isn't.
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - Measure search separately from answers, so you know which half to fix.
 - Store evidence as short quotes, one per needed fact. Chunk IDs break with the first change of chunking.
 - Recall@k at your real *k* is the main number for RAG. Hit rate is simpler but hides missing facts, and MRR measures
@@ -204,3 +217,5 @@ questions may be fine. For medical guidelines, it isn't.
 - Split results by type of question. An average can hide a group that fails completely.
 - Small test sets give rough numbers. Compare setups question by question, and look at what changed before you trust the
   average.
+
+</KeyTakeaways>

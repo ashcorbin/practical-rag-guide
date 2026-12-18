@@ -7,10 +7,21 @@ sidebar:
 
 import { Code, Steps } from '@astrojs/starlight/components';
 import demo from '../../../../../examples/04-operations/build_testset.py?raw';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 The last two chapters measured [search](/practical-rag-guide/guide/04-operations/evaluating-retrieval/) and
 [answers](/practical-rag-guide/guide/04-operations/evaluating-answers/) with a ready-made test set. This one shows how to
 make your own. The measurements are only as good as the questions behind them, so it's time well spent.
+
+<WhatYoullLearn>
+
+- Where good test questions come from, and why real ones come first
+- What a useful test set contains, including questions it can't answer
+- How to generate questions with a model, reject bad ones in code and review the rest
+- How to keep the test set up to date
+
+</WhatYoullLearn>
 
 ## Where questions come from
 
@@ -199,9 +210,13 @@ still up to you.
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - Start with real questions from logs, tickets and colleagues. Use generated ones to fill gaps.
 - Generated questions are longer and closer to the text than real ones, so scores on them are usually too high.
 - Include four types: lookups, everyday wording, several facts, and questions that aren't covered.
 - Let a model write, code reject and a person decide. The quote check alone removes made-up evidence.
 - Read every question before it goes in. 50 checked ones beat 500 unchecked ones.
 - Keep the test set with the code, and add every reported mistake to it.
+
+</KeyTakeaways>
