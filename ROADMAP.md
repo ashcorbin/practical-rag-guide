@@ -51,8 +51,8 @@ Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples
 - [x] Part 4 summary page (#35)
 
 ## Reference
-- [x] Glossary, with links from first use in each chapter
-- [ ] One-page cheat sheet
+- [x] Glossary, with links from first use in each chapter (#36)
+- [x] One-page cheat sheet
 - [ ] Further reading page with links to official docs and papers
 
 ## Reading experience
