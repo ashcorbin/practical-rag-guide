@@ -6,9 +6,20 @@ sidebar:
 ---
 
 import { LinkCard, CardGrid } from '@astrojs/starlight/components';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 This page pulls Part 1 together: one diagram of the whole RAG flow, the main idea from each chapter, and a map of
 where Part 2 picks up. Come back to it whenever you need the big picture.
+
+<WhatYoullLearn>
+
+- How the indexing path and the query path fit together in one diagram
+- The main idea of each Part 1 chapter, in a few sentences
+- Which terms you should know before Part 2
+- Whether you're ready to move on, with a short self-check
+
+</WhatYoullLearn>
 
 ## The full flow
 
@@ -116,8 +127,12 @@ right. Part 2 replaces each shortcut with the real thing.
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - RAG has an indexing path (load, chunk, embed, store) and a query path (embed, retrieve, prompt, generate) that
   meet at the vector store.
 - Both paths must use the same embedding model.
 - Grounded prompts with numbered sources make answers citable and give the model a way to say "I don't know".
 - Answer quality depends on every step. Part 2 shows how to do each one properly.
+
+</KeyTakeaways>

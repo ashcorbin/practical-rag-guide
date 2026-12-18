@@ -7,9 +7,20 @@ sidebar:
 
 import { Code, Steps } from '@astrojs/starlight/components';
 import app from '../../../../../examples/01-foundations/first_rag_app.py?raw';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 Time to put the previous four pages together. This chapter builds a working RAG app in one short Python file, so
 you can see every step of the loop at once before Part 2 takes each step apart.
+
+<WhatYoullLearn>
+
+- How to build a complete RAG app in one short Python file
+- How documents are indexed in Chroma and retrieved for a question
+- How a prompt with numbered sources makes the answer citable
+- Which shortcuts this first version takes, and where Part 2 replaces them
+
+</WhatYoullLearn>
 
 ## What we're building
 
@@ -108,7 +119,11 @@ has no quality checks, and the [citations](/practical-rag-guide/reference/glossa
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - A working RAG app needs only three moving parts: a vector store, an embedding model and an LLM.
 - Indexing happens once; every question then runs retrieve → build prompt → generate.
 - Numbered sources plus strict instructions are what make the answer citable and let it say "I don't know".
 - Everything that makes RAG hard in practice is about doing these same steps well on real, messy documents.
+
+</KeyTakeaways>

@@ -7,10 +7,21 @@ sidebar:
 
 import { Code, Steps } from '@astrojs/starlight/components';
 import demo from '../../../../../examples/01-foundations/embeddings_similarity.py?raw';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 An embedding turns a piece of text into a list of numbers, chosen so that texts with similar meanings get similar
 numbers. It's what lets a RAG system find the passage about "working from home" when the user asked about "remote
 work", even though the two share no words.
+
+<WhatYoullLearn>
+
+- What an embedding is, and why similar texts end up close together
+- How cosine similarity compares two embeddings
+- How to rank sentences against a question with a few lines of Python
+- Why questions and documents must use the same model, and why raw scores mislead
+
+</WhatYoullLearn>
 
 ## From words to points in space
 
@@ -131,9 +142,13 @@ currently uses `Qwen/Qwen3-Embedding-0.6B` as its example.
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - An embedding is a fixed-length vector that represents the meaning of a text. Similar meanings produce nearby
   vectors.
 - Retrieval means embedding the question and finding the stored vectors closest to it.
 - Cosine similarity compares direction only. With normalized vectors it ranks results the same way as dot product
   and Euclidean distance.
 - Embed documents and questions with the same model, and judge scores by their ranking, not their absolute value.
+
+</KeyTakeaways>

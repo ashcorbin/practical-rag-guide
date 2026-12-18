@@ -53,10 +53,10 @@ Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples
 ## Reference
 - [x] Glossary, with links from first use in each chapter (#36)
 - [x] One-page cheat sheet (#37)
-- [x] Further reading page with links to official docs and papers
+- [x] Further reading page with links to official docs and papers (#38)
 
 ## Reading experience
-- [ ] "What you'll learn" and "Key takeaways" blocks across Part 1
+- [x] "What you'll learn" and "Key takeaways" blocks across Part 1
 - [ ] Same for Part 2
 - [ ] Same for Part 3
 - [ ] Same for Part 4

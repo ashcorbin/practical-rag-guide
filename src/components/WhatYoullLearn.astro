@@ -1,0 +1,62 @@
+---
+/**
+ * "What you'll learn" box for the top of a guide page, right after the intro.
+ *
+ * Usage in an .mdx page (keep the blank lines so the list is parsed as Markdown):
+ *
+ *   import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+ *
+ *   <WhatYoullLearn>
+ *
+ *   - First outcome, phrased as something the reader can do or explain.
+ *   - Second outcome.
+ *
+ *   </WhatYoullLearn>
+ */
+import { Icon } from '@astrojs/starlight/components';
+
+interface Props {
+  /** Heading shown in the box. */
+  title?: string;
+}
+
+const { title = "What you'll learn" } = Astro.props;
+---
+
+<section class="learning-box learn" aria-label={title}>
+  <p class="learning-box-title">
+    <Icon name="open-book" size="1.25em" />
+    <span>{title}</span>
+  </p>
+  <div class="learning-box-body">
+    <slot />
+  </div>
+</section>
+
+<style>
+  .learning-box {
+    border: 1px solid var(--sl-color-gray-5);
+    border-inline-start: 4px solid var(--sl-color-accent);
+    border-radius: 0.5rem;
+    background: var(--sl-color-accent-low);
+    padding: 0.875rem 1.25rem;
+  }
+  .learning-box-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+  .learning-box-body {
+    margin-top: 0.5rem;
+  }
+  .learning-box-body :global(ul) {
+    margin-top: 0;
+    padding-inline-start: 1.25rem;
+  }
+  .learning-box-body :global(li + li) {
+    margin-top: 0.25rem;
+  }
+</style>
