@@ -6,10 +6,21 @@ sidebar:
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 The [embedding](/practical-rag-guide/reference/glossary/#embedding) model decides which [chunks](/practical-rag-guide/reference/glossary/#chunk) count as "similar" to a question, so it sets a ceiling on how good
 retrieval can be. This chapter walks through the trade-offs that matter and gives you a cheap way to compare
 candidates on your own documents before you commit.
+
+<WhatYoullLearn>
+
+- Why the embedding model is hard to change once you've indexed with it
+- How to shortlist models from benchmarks and decide with a test on your own data
+- How dimensions, input length, languages and query or document prompts affect the choice
+- When a hosted model or an open-weight model fits better
+
+</WhatYoullLearn>
 
 ## Why this choice sticks
 
@@ -253,6 +264,8 @@ measure is guessing.
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - The embedding model caps retrieval quality, and changing it means re-embedding everything, so record which model
   and settings built each index.
 - Use leaderboards such as MTEB to build a shortlist, then decide with a hit-rate test on your own questions and
@@ -263,3 +276,5 @@ measure is guessing.
   them hurts quality silently.
 - Make sure the input limit covers your largest chunk, the model supports every language you need, and the
   hosted-versus-local decision fits your data rules and budget.
+
+</KeyTakeaways>

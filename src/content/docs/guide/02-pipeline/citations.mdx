@@ -7,10 +7,21 @@ sidebar:
 
 import { Code, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 import demo from '../../../../../examples/02-pipeline/citations.py?raw';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 A citation is a pointer from a sentence in the answer to the [chunk](/practical-rag-guide/reference/glossary/#chunk) it came from. It lets a reader check a claim in
 one click, and when an answer is wrong it shows you whether retrieval or generation caused it. This chapter covers
 how to ask for citations, how to turn them into links, and how to check them in code before the user sees them.
+
+<WhatYoullLearn>
+
+- Why the model should output source numbers, and code should write the links
+- Three ways to get citations: inline markers, structured output and native citations
+- How to check citations in code before the user sees them
+- What a valid citation still doesn't prove
+
+</WhatYoullLearn>
 
 ## Why the model shouldn't write the links
 
@@ -262,6 +273,8 @@ how often a real model trips the same checks.
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - Let the model output only short source numbers. Keep the map from number to chunk, title and URL in your code,
   and resolve it against the chunks sent in that request.
 - Inline `[n]` markers work with any model. Parse them and check for unknown numbers, uncited sentences and unused
@@ -271,3 +284,5 @@ how often a real model trips the same checks.
 - Native API citations remove the parsing step when your provider offers them.
 - A structurally valid citation doesn't prove the source supports the claim. Sample answers and add faithfulness
   checks (Part 4).
+
+</KeyTakeaways>

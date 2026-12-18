@@ -7,10 +7,21 @@ sidebar:
 
 import { Code, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 import demo from '../../../../../examples/02-pipeline/conversational_rag.py?raw';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 Real users don't ask one perfect question. They ask "Could you fix it instead?" and "How long would that be?",
 and expect the assistant to remember what "it" and "that" mean. This chapter adds a chat layer to the pipeline:
 one extra step that makes follow-ups searchable, and a few rules for handling history.
+
+<WhatYoullLearn>
+
+- Why follow-up questions break retrieval
+- How to rewrite a follow-up into a standalone question
+- What belongs in the answer call, and what to leave out of the history
+- How to trim history so long chats stay cheap and on topic
+
+</WhatYoullLearn>
 
 ## Why follow-ups break retrieval
 
@@ -255,6 +266,8 @@ chunk.
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - Follow-up messages like "Could you fix it instead?" can't be retrieved on their own. Rewrite them into a
   standalone question first, using the recent conversation.
 - Skip the rewrite on the first turn, let it answer `NO_SEARCH` for small talk, and tell it not to drag an old topic
@@ -264,3 +277,5 @@ chunk.
 - Store messages and answers without sources or citation markers, and trim by turn count and size before every call.
 - Keeping history in your own code gives you control over what the model sees. Server-side chaining also keeps
   every past turn's sources, and you pay for them again each turn.
+
+</KeyTakeaways>
