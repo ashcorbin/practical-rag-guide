@@ -7,10 +7,21 @@ sidebar:
 
 import { Code, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 import loader from '../../../../../examples/02-pipeline/load_documents.py?raw';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 Every RAG pipeline starts by turning files into plain text. It's the least glamorous step and the one that most
 often decides answer quality: if a table is scrambled or half a page is a cookie banner, no amount of clever
 retrieval later will fix it.
+
+<WhatYoullLearn>
+
+- Why every source should become the same shape: clean text plus metadata
+- What goes wrong with PDFs, HTML, Markdown and plain text, and how to handle each
+- Cleaning steps that apply to every format, including encodings
+- How to build a small loader for several formats, and when to reach for a bigger tool
+
+</WhatYoullLearn>
 
 ## The goal: one shape for everything
 
@@ -159,6 +170,8 @@ apply: one common record shape, rich metadata, and looking at the output before 
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - Convert every source into one shape: clean text plus metadata (source, type, title, page and anything you'll
   filter on).
 - PDFs have no real structure. Handle pages, running headers and footers, hyphenation and scanned pages
@@ -166,3 +179,5 @@ apply: one common record shape, rich metadata, and looking at the output before 
 - Strip HTML down to its main content. Page chrome makes unrelated chunks look alike.
 - Don't trust file encodings. Try UTF-8, fall back to a legacy encoding, and normalize Unicode.
 - Keep cleaning rules simple, and check real output before indexing at scale.
+
+</KeyTakeaways>

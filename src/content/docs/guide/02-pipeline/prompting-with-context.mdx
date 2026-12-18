@@ -6,10 +6,21 @@ sidebar:
 ---
 
 import { Tabs, TabItem, Steps } from '@astrojs/starlight/components';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 Retrieval decides which [chunks](/practical-rag-guide/reference/glossary/#chunk) the model sees. The prompt decides what the model does with them. This chapter
 turns the basic [grounding](/practical-rag-guide/reference/glossary/#grounding) idea from Part 1 into templates you can reuse, and covers the cases where simple
 prompts break: missing answers, conflicting sources and documents that contain instructions.
+
+<WhatYoullLearn>
+
+- The four parts of a RAG prompt, and where the sources go
+- How to write rules that keep answers grounded
+- Three reusable templates for different levels of risk
+- How to build the prompt in code and test it against hard cases
+
+</WhatYoullLearn>
 
 ## The parts of a RAG prompt
 
@@ -281,6 +292,8 @@ this into [automated evaluation](/practical-rag-guide/guide/04-operations/evalua
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - A RAG prompt has four parts: role and scope, rules, sources and the question. Put fixed rules in the
   instructions, and the sources followed by the question in the user message.
 - Give every source an ID, useful metadata such as title, section and date, and unambiguous delimiters, and escape
@@ -290,3 +303,5 @@ this into [automated evaluation](/practical-rag-guide/guide/04-operations/evalua
   format, and treating sources as data rather than instructions.
 - Skip the model call when retrieval finds nothing, and test prompts against unanswerable, partial, conflicting and
   adversarial cases, not only easy ones.
+
+</KeyTakeaways>

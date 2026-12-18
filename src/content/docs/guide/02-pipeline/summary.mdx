@@ -6,9 +6,20 @@ sidebar:
 ---
 
 import { Card, CardGrid } from '@astrojs/starlight/components';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 Part 2 replaced each shortcut in the first app with a real pipeline step. This page puts those steps on one
 diagram, lists a sensible starting choice for each, and recaps what every chapter showed.
+
+<WhatYoullLearn>
+
+- How every Part 2 step fits into one pipeline diagram
+- A sensible starting choice for each step, and when to change it
+- The main idea of each Part 2 chapter, in a few sentences
+- Whether you're ready for Part 3, with a short self-check
+
+</WhatYoullLearn>
 
 ## The pipeline
 
@@ -151,6 +162,8 @@ documents too long to chunk well.
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - The indexing path loads, cleans, chunks, embeds and stores documents, and keeps the index in sync with hashes and
   stable IDs.
 - The query path rewrites follow-ups, retrieves with a threshold, builds a grounded prompt, and checks citations
@@ -159,3 +172,5 @@ documents too long to chunk well.
   better option.
 - Two habits run through the whole part: keep metadata on everything, and give the system a way to say "I don't
   know".
+
+</KeyTakeaways>

@@ -7,10 +7,21 @@ sidebar:
 
 import { Code, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 import indexer from '../../../../../examples/02-pipeline/index_documents.py?raw';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 Indexing is the step that turns your [chunks](/practical-rag-guide/reference/glossary/#chunk) into something searchable: each chunk is embedded and stored in a
 [vector store](/practical-rag-guide/reference/glossary/#vector-store) together with an ID and metadata. Done carefully, it lets you cite sources, filter results and update
 the index as documents change without rebuilding it from scratch.
+
+<WhatYoullLearn>
+
+- What one stored record holds, and which metadata is worth keeping
+- How to build stable IDs for chunks
+- How to keep the index in sync when documents change or are deleted
+- How to write an incremental indexer that re-embeds only what changed
+
+</WhatYoullLearn>
 
 ## What one stored record holds
 
@@ -223,6 +234,8 @@ for changed documents.
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - Each stored record is an ID, the chunk text, its vector and metadata. Retrieval uses the vector; everything else
   makes the system citable, filterable and maintainable.
 - Store document metadata (source, title, page), chunk metadata (section, position) and maintenance metadata
@@ -232,3 +245,5 @@ for changed documents.
   remove chunks of deleted ones.
 - Record the embedding model and chunk size with the index. A metadata filter restricts results; it doesn't rank
   them.
+
+</KeyTakeaways>

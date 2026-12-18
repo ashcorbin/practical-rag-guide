@@ -7,10 +7,21 @@ sidebar:
 
 import { Code, Tabs, TabItem, Steps } from '@astrojs/starlight/components';
 import chunking from '../../../../../examples/02-pipeline/chunking.py?raw';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 Chunking is splitting each loaded document into smaller pieces, *chunks*, which are embedded and retrieved one at a
 time. Where you cut decides what the retriever can find and what the model gets to read, so it's one of the
 highest-impact settings in the whole pipeline.
+
+<WhatYoullLearn>
+
+- Why documents are split into chunks, and what chunk size and overlap control
+- How fixed-size, recursive and semantic chunking differ
+- How to compare three chunkers on the same document
+- How to choose a strategy for your own documents
+
+</WhatYoullLearn>
 
 ## Why split at all?
 
@@ -188,9 +199,13 @@ Read a sample of your chunks to catch obvious problems, then compare settings wi
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - Chunks should be small enough to be about one thing and large enough to stand on their own.
 - Fixed-size chunking is simple but cuts through sentences and topics. Overlap only partly helps.
 - Recursive chunking follows the document's structure (headings, paragraphs, sentences) and is the best default.
 - Semantic chunking follows changes in meaning. Use it when there's no structure to follow, and accept the extra
   indexing cost.
 - Keep source metadata on every chunk, and choose sizes by testing retrieval on your own documents.
+
+</KeyTakeaways>

@@ -7,10 +7,21 @@ sidebar:
 
 import { Code, Steps } from '@astrojs/starlight/components';
 import demo from '../../../../../examples/02-pipeline/retrieval_basics.py?raw';
+import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
+import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
 
 With an index built, retrieval looks simple: embed the question and fetch the nearest [chunks](/practical-rag-guide/reference/glossary/#chunk). Three settings decide
 what the model actually gets to read, though: how many chunks you take, how close a chunk must be to count, and
 whether you allow several chunks that say the same thing.
+
+<WhatYoullLearn>
+
+- How to choose k, the number of chunks a search returns
+- How a calibrated threshold lets retrieval return nothing
+- How MMR keeps near-duplicates from filling every slot
+- How the three approaches compare on the same questions
+
+</WhatYoullLearn>
 
 ## What a search returns
 
@@ -183,6 +194,8 @@ How the store's raw score is converted depends on the integration, so calibrate 
 
 ## Key takeaways
 
+<KeyTakeaways>
+
 - A search returns a ranked list with a similarity or a distance. Know which one your store reports (Chroma: cosine
   distance, lower is closer).
 - *k* trades missing the answer against flooding the prompt. Start small and tune it with a test set.
@@ -191,3 +204,5 @@ How the store's raw score is converted depends on the integration, so calibrate 
   re-check after changes.
 - MMR balances relevance against redundancy using λ and a candidate pool of `fetch_k`. It's a safety net for
   near-duplicates, not a substitute for cleaning the index.
+
+</KeyTakeaways>
