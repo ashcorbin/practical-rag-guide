@@ -21,8 +21,10 @@ export default defineConfig({
       components: {
         // Adds click-to-zoom for diagrams and images.
         MarkdownContent: './src/components/MarkdownContent.astro',
-        // Adds an estimated reading time under the title on guide pages.
+        // Adds the "Part N of 4" progress line and an estimated reading time on guide pages.
         PageTitle: './src/components/PageTitle.astro',
+        // Prev/next links that say when they lead into another part.
+        Pagination: './src/components/Pagination.astro',
       },
       sidebar: [
         { label: 'Start here', items: [{ label: 'About this guide', slug: 'about' }] },
