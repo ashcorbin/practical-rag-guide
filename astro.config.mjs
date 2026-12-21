@@ -18,6 +18,10 @@ export default defineConfig({
       ],
       editLink: { baseUrl: 'https://github.com/ashcorbin/practical-rag-guide/edit/main/' },
       lastUpdated: true,
+      components: {
+        // Adds click-to-zoom for diagrams and images.
+        MarkdownContent: './src/components/MarkdownContent.astro',
+      },
       sidebar: [
         { label: 'Start here', items: [{ label: 'About this guide', slug: 'about' }] },
         { label: 'Part 1: Foundations', items: [{ autogenerate: { directory: 'guide/01-foundations' } }] },

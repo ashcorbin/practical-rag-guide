@@ -60,8 +60,8 @@ Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples
 - [x] Same for Part 2 (#40)
 - [x] Same for Part 3 (#41)
 - [x] Same for Part 4 (#42)
-- [x] Tabs showing LangChain and LlamaIndex versions side by side where both help
-- [ ] Click-to-zoom for diagrams and images
+- [x] Tabs showing LangChain and LlamaIndex versions side by side where both help (#43)
+- [x] Click-to-zoom for diagrams and images
 - [ ] Reading time on each guide page
 - [ ] Prev/next and "Part N of 4" progress indicator on guide pages
 - [ ] Descriptive alt text and figure captions everywhere

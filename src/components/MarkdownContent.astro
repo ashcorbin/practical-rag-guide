@@ -1,0 +1,214 @@
+---
+// Wraps Starlight's default MarkdownContent and adds click-to-zoom for Mermaid diagrams and content images.
+// Each zoomable item gets a real <button> for keyboard and screen reader users; clicking the item itself also works.
+import Default from '@astrojs/starlight/components/MarkdownContent.astro';
+---
+
+<Default><slot /></Default>
+
+<dialog class="zoom-dialog" aria-label="Enlarged view">
+  <div class="zoom-dialog__bar">
+    <p class="zoom-dialog__hint">Click the picture to zoom further. Press Esc to close.</p>
+    <button type="button" class="zoom-dialog__close" aria-label="Close enlarged view">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+      </svg>
+    </button>
+  </div>
+  <div class="zoom-dialog__stage"></div>
+</dialog>
+
+<script>
+  const ICON =
+    '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">' +
+    '<circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/>' +
+    '<path d="M15 15l5 5M10.5 8v5M8 10.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+  function setup() {
+    const content = document.querySelector('.sl-markdown-content');
+    const dialog = document.querySelector<HTMLDialogElement>('dialog.zoom-dialog');
+    if (!content || !dialog) return;
+    const stage = dialog.querySelector<HTMLElement>('.zoom-dialog__stage')!;
+    let opener: HTMLElement | null = null;
+
+    // Mermaid replaces the <pre>'s contents when it renders (and again on theme change), so the button lives in a
+    // wrapper next to the <pre>, never inside it.
+    const targets = [
+      ...content.querySelectorAll<HTMLElement>('pre.mermaid'),
+      // Linked images already do something on click, so leave them alone.
+      ...[...content.querySelectorAll<HTMLImageElement>('img')].filter((img) => !img.closest('a')),
+    ];
+
+    for (const target of targets) {
+      if (target.parentElement?.classList.contains('zoomable')) continue;
+      const isDiagram = target.matches('pre.mermaid');
+      const wrapper = document.createElement(isDiagram ? 'div' : 'span');
+      wrapper.className = 'zoomable';
+      target.replaceWith(wrapper);
+      wrapper.append(target);
+
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'zoomable__button';
+      button.setAttribute('aria-label', isDiagram ? 'Enlarge diagram' : 'Enlarge image');
+      button.innerHTML = ICON;
+      wrapper.append(button);
+
+      const open = () => show(target, button);
+      button.addEventListener('click', open);
+      target.addEventListener('click', open);
+    }
+
+    function show(target: HTMLElement, button: HTMLElement) {
+      let clone: Element | null = null;
+      if (target.matches('pre.mermaid')) {
+        const svg = target.querySelector('svg');
+        if (!svg) return; // Not rendered yet.
+        clone = svg.cloneNode(true) as Element;
+      } else {
+        clone = target.cloneNode(true) as Element;
+      }
+      stage.replaceChildren(clone);
+      stage.classList.remove('is-magnified');
+      opener = button;
+      dialog!.showModal();
+    }
+
+    stage.addEventListener('click', () => stage.classList.toggle('is-magnified'));
+
+    // A click on the backdrop lands on the <dialog> element itself.
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.querySelector('.zoom-dialog__close')!.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => {
+      stage.replaceChildren(); // Drop the clone so its SVG IDs don't linger in the page.
+      opener?.focus();
+    });
+  }
+
+  setup();
+</script>
+
+<style is:global>
+  .zoomable {
+    position: relative;
+    display: block;
+  }
+  span.zoomable {
+    display: inline-block;
+    max-width: 100%;
+  }
+  .zoomable > pre.mermaid[data-processed],
+  .zoomable > img {
+    cursor: zoom-in;
+  }
+  .zoomable__button {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-text);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .zoomable:hover .zoomable__button,
+  .zoomable__button:focus-visible {
+    opacity: 1;
+  }
+  /* Touch screens have no hover, so keep the button visible there. */
+  @media (hover: none) {
+    .zoomable__button {
+      opacity: 1;
+    }
+  }
+  .zoomable__button:focus-visible,
+  .zoom-dialog__close:focus-visible {
+    outline: 2px solid var(--sl-color-text-accent);
+    outline-offset: 2px;
+  }
+
+  .zoom-dialog {
+    width: calc(100vw - 2rem);
+    max-width: none;
+    height: calc(100vh - 2rem);
+    max-height: none;
+    padding: 0;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.75rem;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-text);
+  }
+  .zoom-dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  .zoom-dialog::backdrop {
+    background: rgb(0 0 0 / 0.6);
+  }
+  .zoom-dialog__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--sl-color-gray-5);
+  }
+  .zoom-dialog__hint {
+    margin: 0;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-3);
+  }
+  .zoom-dialog__close {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--sl-color-text);
+    cursor: pointer;
+  }
+  .zoom-dialog__stage {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 1rem;
+    display: grid;
+    place-items: center;
+    cursor: zoom-in;
+  }
+  /* Mermaid sets an inline max-width on its SVGs, hence !important. */
+  .zoom-dialog__stage > svg,
+  .zoom-dialog__stage > img {
+    width: 100%;
+    height: 100%;
+    max-width: none !important;
+    object-fit: contain;
+  }
+  .zoom-dialog__stage.is-magnified {
+    display: block;
+    cursor: zoom-out;
+  }
+  .zoom-dialog__stage.is-magnified > svg,
+  .zoom-dialog__stage.is-magnified > img {
+    width: 250%;
+    height: auto;
+  }
+  @media print {
+    .zoomable__button,
+    .zoom-dialog {
+      display: none !important;
+    }
+  }
+</style>
