@@ -5,7 +5,7 @@ sidebar:
   order: 5
 ---
 
-import { Code, Steps } from '@astrojs/starlight/components';
+import { Code, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 import demo from '../../../../../examples/02-pipeline/retrieval_basics.py?raw';
 import WhatYoullLearn from '../../../../components/WhatYoullLearn.astro';
 import KeyTakeaways from '../../../../components/KeyTakeaways.astro';
@@ -166,10 +166,14 @@ Exact distances depend on the embedding model, so read the output by comparing t
   `--max-distance 0.6` doesn't suit this model and question. Calibrate it as described above.
 - **Thresholding the real question** may also drop its weaker results. That's the trade-off in action.
 
-:::tip[The same settings in LangChain]
-LangChain's vector stores expose all three as retriever options (`langchain-core` 1.9.4):
+### The same settings in a framework
 
-```python
+Both popular frameworks expose all three settings. The names differ, but the ideas map one to one:
+
+<Tabs syncKey="framework">
+<TabItem label="LangChain">
+
+```python title="langchain-core 1.9.4"
 retriever = vector_store.as_retriever(search_kwargs={"k": 4})  # plain top-k
 retriever = vector_store.as_retriever(
     search_type="similarity_score_threshold", search_kwargs={"score_threshold": 0.5}
@@ -179,9 +183,32 @@ retriever = vector_store.as_retriever(
 )
 ```
 
-Note that LangChain's `score_threshold` is a *relevance* score from 0 to 1 (higher is better), not a distance.
-How the store's raw score is converted depends on the integration, so calibrate on your own questions here too.
-:::
+LangChain's `score_threshold` is a *relevance* score from 0 to 1 (higher is better), not a distance. How the store's
+raw score is converted depends on the integration, so calibrate on your own questions here too.
+
+</TabItem>
+<TabItem label="LlamaIndex">
+
+```python title="llama-index-core 0.14.26"
+from llama_index.core.postprocessor import SimilarityPostprocessor
+
+retriever = index.as_retriever(similarity_top_k=4)  # plain top-k
+hits = retriever.retrieve(question)
+
+# Threshold: LlamaIndex applies it as a filter after retrieving.
+hits = SimilarityPostprocessor(similarity_cutoff=0.5).postprocess_nodes(hits)
+
+retriever = index.as_retriever(
+    vector_store_query_mode="mmr", similarity_top_k=4, vector_store_kwargs={"mmr_threshold": 0.5}
+)
+```
+
+LlamaIndex's `mmr_threshold` plays the role of λ: near 1 favours relevance, near 0 favours variety.
+`similarity_cutoff` is compared with each hit's similarity score (higher is better), so it's a minimum, not a maximum
+distance. Not every vector store integration supports MMR mode, so check yours.
+
+</TabItem>
+</Tabs>
 
 ## How to choose
 

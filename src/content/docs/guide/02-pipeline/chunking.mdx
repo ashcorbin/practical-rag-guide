@@ -164,19 +164,41 @@ The semantic chunker's exact output depends on the model, but on this sample you
 three section changes, plus possibly a few extra breaks inside sections. Change `percentile` to see the trade-off:
 a lower value splits more often.
 
-:::tip[The same idea in LangChain]
-If you use LangChain, its `RecursiveCharacterTextSplitter` implements the recursive strategy. Its default boundaries are paragraphs, lines,
-words and finally single characters:
+If you use a framework, both popular ones ship a recursive-style splitter. Pick your framework once and every
+framework tab in the guide switches to match:
 
-```python
-from langchain_text_splitters import RecursiveCharacterTextSplitter  # langchain-text-splitters 1.2.0
+<Tabs syncKey="framework">
+<TabItem label="LangChain">
+
+```python title="langchain-text-splitters 1.2.0"
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 splitter = RecursiveCharacterTextSplitter(chunk_size=400, chunk_overlap=0)
-chunks = splitter.split_text(text)
+chunks = splitter.split_text(text)  # a list of strings
 ```
 
-Writing it yourself once, as above, makes it much easier to understand and tune the library version.
-:::
+`RecursiveCharacterTextSplitter` tries paragraphs first, then lines, then words, and finally single characters.
+`chunk_size` counts characters by default.
+
+</TabItem>
+<TabItem label="LlamaIndex">
+
+```python title="llama-index-core 0.14.26"
+from llama_index.core import Document
+from llama_index.core.node_parser import SentenceSplitter
+
+splitter = SentenceSplitter(chunk_size=100, chunk_overlap=0)
+nodes = splitter.get_nodes_from_documents([Document(text=text)])  # nodes keep metadata
+```
+
+`SentenceSplitter` tries paragraphs first, then sentences, then shorter phrases and words. Here `chunk_size` counts *tokens*, not
+characters, so 100 tokens is roughly the same size as 400 characters of English. Use `split_text(text)` if you only
+want strings.
+
+</TabItem>
+</Tabs>
+
+Writing the splitter yourself once, as above, makes it much easier to understand and tune the library version.
 
 ## How to choose
 
