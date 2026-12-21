@@ -78,6 +78,8 @@ Use the same tokenizer for indexing and for queries. A mismatch fails silently, 
 
 ```mermaid
 flowchart LR
+  accTitle: Hybrid search merges a keyword list and a vector list
+  accDescr: The question goes to BM25 keyword search and, after embedding, to vector search. Each returns its top 20: one by keywords, one by meaning. The two lists are fused, and the top 5 go into the prompt.
   Q[Question] --> B[BM25 search]
   Q --> E[Embed] --> V[Vector search]
   B --> L1[Top 20 by keywords]

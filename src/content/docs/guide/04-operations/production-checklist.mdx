@@ -30,6 +30,8 @@ the next one needs:
 
 ```mermaid
 flowchart LR
+  accTitle: Going live in three stages
+  accDescr: Stage 1 is a few colleagues, stage 2 a small group of real users, stage 3 everyone. After each change in stage 3, the test set is run again.
   A["Stage 1<br/>a few colleagues"] --> B["Stage 2<br/>a small group<br/>of real users"]
   B --> C["Stage 3<br/>everyone"]
   C -.->|"after each<br/>change"| T[Run the<br/>test set]

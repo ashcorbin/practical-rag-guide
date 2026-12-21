@@ -37,6 +37,8 @@ is called **prompt injection**. When it arrives in a document instead of the que
 
 ```mermaid
 flowchart TD
+  accTitle: Indirect prompt injection through your own index
+  accDescr: An attacker writes a review, email or web page that ends up in your index. A customer asks a harmless question, the search pulls in sources with hidden orders, and the model follows them and gives the customer a wrong or harmful answer.
   A[Attacker] -->|writes a review,<br/>email or web page| D[(Your index)]
   U[Customer] -->|asks a<br/>harmless question| S[Search]
   D --> S

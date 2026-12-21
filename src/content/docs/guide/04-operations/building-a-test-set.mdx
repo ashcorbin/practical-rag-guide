@@ -70,6 +70,8 @@ Start with 30 to 50 questions. That's enough to find big problems. Grow it to 10
 
 ```mermaid
 flowchart LR
+  accTitle: Generate, check, review: building a test set
+  accDescr: Your chunks and some real example questions go to a model that generates candidate questions. Code checks them. You review them, together with questions taken from logs, and the approved ones go into the test set.
   D[Your chunks] --> G["Generate<br/>model"]
   R[Real questions<br/>as examples] --> G
   G --> C["Check<br/>code"]

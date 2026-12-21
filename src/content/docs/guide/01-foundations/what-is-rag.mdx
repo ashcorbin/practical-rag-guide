@@ -59,6 +59,8 @@ they change) so they can be searched quickly.
 
 ```mermaid
 flowchart LR
+  accTitle: RAG in two phases: prepare once, answer every time
+  accDescr: Prepare phase, once per document change: documents are split into chunks, the chunks are embedded, and stored in an index. Answer phase, for every question: the question is used to retrieve the top passages from the index, a prompt is built from instructions, passages and the question, and the LLM returns an answer with sources.
   subgraph Prepare["Prepare (once per document change)"]
     D[Documents] --> S[Split into chunks] --> E[Embed chunks] --> I[(Index)]
   end

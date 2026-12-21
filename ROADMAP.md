@@ -63,8 +63,8 @@ Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples
 - [x] Tabs showing LangChain and LlamaIndex versions side by side where both help (#43)
 - [x] Click-to-zoom for diagrams and images (#44)
 - [x] Reading time on each guide page (#45)
-- [x] Prev/next and "Part N of 4" progress indicator on guide pages
-- [ ] Descriptive alt text and figure captions everywhere
+- [x] Prev/next and "Part N of 4" progress indicator on guide pages (#46)
+- [x] Descriptive alt text and figure captions everywhere
 - [ ] Mobile pass: wide tables and code scroll instead of overflow
 - [ ] Print stylesheet so a chapter prints cleanly
 - [ ] Accessibility pass: heading order, contrast, link text

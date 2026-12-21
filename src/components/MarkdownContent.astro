@@ -1,6 +1,8 @@
 ---
-// Wraps Starlight's default MarkdownContent and adds click-to-zoom for Mermaid diagrams and content images.
-// Each zoomable item gets a real <button> for keyboard and screen reader users; clicking the item itself also works.
+// Wraps Starlight's default MarkdownContent and adds, for Mermaid diagrams and content images:
+// - a visible caption: a diagram's `accTitle` line, or an image's title text (`![alt](src "Caption")`),
+// - click-to-zoom: each item gets a real <button> for keyboard and screen reader users; clicking the item also works.
+// Mermaid diagrams only render with JavaScript anyway, so building their captions in the browser loses nothing.
 import Default from '@astrojs/starlight/components/MarkdownContent.astro';
 ---
 
@@ -8,7 +10,10 @@ import Default from '@astrojs/starlight/components/MarkdownContent.astro';
 
 <dialog class="zoom-dialog" aria-label="Enlarged view">
   <div class="zoom-dialog__bar">
-    <p class="zoom-dialog__hint">Click the picture to zoom further. Press Esc to close.</p>
+    <div>
+      <p class="zoom-dialog__caption"></p>
+      <p class="zoom-dialog__hint">Click the picture to zoom further. Press Esc to close.</p>
+    </div>
     <button type="button" class="zoom-dialog__close" aria-label="Close enlarged view">
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
         <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
@@ -29,6 +34,7 @@ import Default from '@astrojs/starlight/components/MarkdownContent.astro';
     const dialog = document.querySelector<HTMLDialogElement>('dialog.zoom-dialog');
     if (!content || !dialog) return;
     const stage = dialog.querySelector<HTMLElement>('.zoom-dialog__stage')!;
+    const captionEl = dialog.querySelector<HTMLElement>('.zoom-dialog__caption')!;
     let opener: HTMLElement | null = null;
 
     // Mermaid replaces the <pre>'s contents when it renders (and again on theme change), so the button lives in a
@@ -42,24 +48,43 @@ import Default from '@astrojs/starlight/components/MarkdownContent.astro';
     for (const target of targets) {
       if (target.parentElement?.classList.contains('zoomable')) continue;
       const isDiagram = target.matches('pre.mermaid');
+      const caption = isDiagram ? diagramTitle(target) : target.getAttribute('title')?.trim();
       const wrapper = document.createElement(isDiagram ? 'div' : 'span');
       wrapper.className = 'zoomable';
       target.replaceWith(wrapper);
       wrapper.append(target);
 
+      // Captioned diagrams, and captioned images that stand alone in their paragraph, become <figure>s.
+      const standalone = isDiagram || (wrapper.parentElement?.matches('p') && wrapper.parentElement.childNodes.length === 1);
+      if (caption && standalone) {
+        const figure = document.createElement('figure');
+        figure.className = isDiagram ? 'diagram' : 'image';
+        (isDiagram ? wrapper : wrapper.parentElement!).replaceWith(figure);
+        const figcaption = document.createElement('figcaption');
+        figcaption.textContent = caption;
+        figure.append(wrapper, figcaption);
+      }
+
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'zoomable__button';
-      button.setAttribute('aria-label', isDiagram ? 'Enlarge diagram' : 'Enlarge image');
+      const kind = isDiagram ? 'diagram' : 'image';
+      button.setAttribute('aria-label', caption ? `Enlarge ${kind}: ${caption}` : `Enlarge ${kind}`);
       button.innerHTML = ICON;
       wrapper.append(button);
 
-      const open = () => show(target, button);
+      const open = () => show(target, button, caption);
       button.addEventListener('click', open);
       target.addEventListener('click', open);
     }
 
-    function show(target: HTMLElement, button: HTMLElement) {
+    /** The diagram's accTitle, read from its source (Mermaid keeps a copy in data-diagram once it renders). */
+    function diagramTitle(pre: HTMLElement) {
+      const source = pre.getAttribute('data-diagram') ?? pre.textContent ?? '';
+      return source.match(/^\s*accTitle\s*:\s*(.+?)\s*$/m)?.[1];
+    }
+
+    function show(target: HTMLElement, button: HTMLElement, caption?: string) {
       let clone: Element | null = null;
       if (target.matches('pre.mermaid')) {
         const svg = target.querySelector('svg');
@@ -70,6 +95,8 @@ import Default from '@astrojs/starlight/components/MarkdownContent.astro';
       }
       stage.replaceChildren(clone);
       stage.classList.remove('is-magnified');
+      captionEl.textContent = caption ?? '';
+      dialog!.setAttribute('aria-label', caption ? `Enlarged view: ${caption}` : 'Enlarged view');
       opener = button;
       dialog!.showModal();
     }
@@ -161,6 +188,24 @@ import Default from '@astrojs/starlight/components/MarkdownContent.astro';
     gap: 1rem;
     padding: 0.5rem 0.75rem;
     border-bottom: 1px solid var(--sl-color-gray-5);
+  }
+  figure.diagram,
+  figure.image {
+    margin: 1.5rem 0;
+  }
+  figure.diagram figcaption,
+  figure.image figcaption {
+    margin-top: 0;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-3);
+    text-align: center;
+  }
+  .zoom-dialog__caption {
+    margin: 0;
+    font-weight: 600;
+  }
+  .zoom-dialog__caption:empty {
+    display: none;
   }
   .zoom-dialog__hint {
     margin: 0;

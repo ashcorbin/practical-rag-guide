@@ -62,6 +62,8 @@ paragraph or two from *your* documents, then adjust based on retrieval tests (Pa
 
     ```mermaid
     flowchart LR
+      accTitle: Fixed-size chunking cuts through a sentence
+      accDescr: A passage about the hip belt and the sternum strap is cut at a fixed length. Chunk 1 ends with the word Finally, and chunk 2 starts with a comma and the rest of the sentence about the sternum strap.
       T["…the hip belt carries the load. Finally, clip the sternum strap…"]
       T --> A["chunk 1: …the hip belt carries the load. Finally"]
       T --> B["chunk 2: , clip the sternum strap…"]
@@ -78,6 +80,8 @@ paragraph or two from *your* documents, then adjust based on retrieval tests (Pa
 
     ```mermaid
     flowchart TB
+      accTitle: Recursive chunking tries larger boundaries first
+      accDescr: A document is split at headings. If a section fits the size limit, it is kept as a chunk. If not, it is split at paragraphs; a paragraph that fits is kept. Anything still too large is split at sentences, then words. Finally, neighbouring pieces are merged up to the size limit.
       D[Document] -->|split at headings| S1[Section fits?]
       S1 -->|yes| K[Keep as a chunk]
       S1 -->|no: split at paragraphs| S2[Paragraph fits?]
@@ -99,6 +103,8 @@ paragraph or two from *your* documents, then adjust based on retrieval tests (Pa
 
     ```mermaid
     flowchart LR
+      accTitle: Semantic chunking starts a new chunk where meaning jumps
+      accDescr: Five sentences in a row. Sentences 1, 2 and 3 are close in meaning. Between sentence 3 and sentence 4 there is a big jump, so a new chunk starts there. Sentences 4 and 5 are close again.
       S1[Sentence 1] -- close --> S2[Sentence 2] -- close --> S3[Sentence 3]
       S3 -- "big jump: new chunk" --> S4[Sentence 4] -- close --> S5[Sentence 5]
     ```

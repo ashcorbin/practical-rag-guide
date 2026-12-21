@@ -39,6 +39,8 @@ debug and maintain.
 
 ```mermaid
 flowchart LR
+  accTitle: What goes into the vector store for each chunk
+  accDescr: A loaded document with text and metadata is split into chunks. For each chunk, three things happen in parallel: it gets a stable ID, its metadata is built, and its text is embedded. All three are written to the vector store.
   D[Loaded document<br/>text + metadata] --> C[Chunks]
   C --> I[Give each chunk<br/>a stable ID]
   C --> M[Build chunk metadata]
@@ -107,6 +109,8 @@ hosted embedding model, money. An *incremental* indexer handles three cases:
 
 ```mermaid
 flowchart TB
+  accTitle: An incremental indexer handles new, changed, unchanged and deleted documents
+  accDescr: Every document is loaded. If its doc_id is not in the index, it is new: chunk, embed and add it. If the doc_id exists and the doc_hash is the same, it is unchanged and skipped. If the hash differs, it changed: delete all its chunks, then chunk, embed and add it again. Separately, any doc_id in the index that was not loaded this run belongs to a deleted document, and its chunks are removed.
   L[Load every document] --> H{doc_id in the index?}
   H -->|No| A[New: chunk, embed, add]
   H -->|Yes| X{Same doc_hash?}

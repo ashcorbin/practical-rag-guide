@@ -36,6 +36,8 @@ advance: each question-chunk pair is a full run through the model.
 
 ```mermaid
 flowchart TB
+  accTitle: Bi-encoder versus cross-encoder
+  accDescr: Bi-encoder: the question and the chunk each go through the model separately and become vectors; the chunk vector is stored in advance, and the two vectors are compared. Cross-encoder: the question and the chunk go through the model together as one input, which returns a relevance score.
   subgraph Bi["Bi-encoder: separate"]
     direction LR
     Q1[Question] --> M1[Model] --> V1[Vector]
@@ -66,6 +68,8 @@ candidates, and the cross-encoder sorts those.
 
 ```mermaid
 flowchart LR
+  accTitle: Two-stage retrieval: search wide, then rerank
+  accDescr: Vector or hybrid search narrows 100,000 chunks to 50 candidates. A cross-encoder reranks them down to the top 5, which go into the prompt.
   A[(100,000 chunks)] -->|"vector or<br/>hybrid search"| B[50 candidates]
   B -->|cross-encoder| C[Top 5]
   C --> D[Prompt]

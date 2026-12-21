@@ -52,6 +52,8 @@ Use Conventional Commits for the subject (`feat:`, `docs:`, `fix:`, `chore:`, `s
 - Each content page: a 1–2 sentence intro, the explanation, a runnable example where the roadmap says so
   (code shown on the page and saved under `examples/<part>/`), and a short "Key takeaways" list.
 - Diagrams are Mermaid in the page, not images, unless a screenshot of output is genuinely needed.
+  Every diagram starts with an `accTitle:` line (shown as its visible caption) and an `accDescr:` line that
+  describes the whole diagram in words for screen readers. Images need descriptive alt text; a title adds a caption.
 - Use Starlight components where they help: asides (`:::tip`, `:::caution`), `<Steps>`, `<Tabs>`, `<CardGrid>`.
 - Plain, direct English. Short paragraphs. Explain a term the first time it appears.
 

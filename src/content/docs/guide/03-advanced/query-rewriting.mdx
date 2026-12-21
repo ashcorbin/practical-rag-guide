@@ -43,6 +43,8 @@ is perfectly clear.
 
 ```mermaid
 flowchart LR
+  accTitle: Rewriting, expansion and HyDE compared
+  accDescr: The user question can take three routes. Rewrite produces one better query, which is searched once. Expand produces several queries; each is searched and the rankings are fused with RRF. HyDE writes a hypothetical answer and searches with that answer's embedding. All three routes end with chunks for the prompt.
   Q[User question] --> RW[Rewrite:<br/>one better query]
   Q --> EX[Expand:<br/>several queries]
   Q --> HY[HyDE:<br/>write a hypothetical answer]

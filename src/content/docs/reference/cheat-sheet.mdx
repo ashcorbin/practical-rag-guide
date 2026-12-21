@@ -18,6 +18,8 @@ Two paths meet at the vector store. Indexing runs when documents change. The que
 
 ```mermaid
 flowchart LR
+  accTitle: Indexing path and query path at a glance
+  accDescr: Indexing: files are loaded and cleaned, chunked, embedded and stored. Every question: the question is rewritten, searched against the store, reranked, trimmed and ordered, put into a prompt, and answered with citations.
   subgraph Index["Indexing"]
     direction TB
     D[Files] --> L[Load, clean] --> C[Chunk] --> E1[Embed] --> V[(Store)]

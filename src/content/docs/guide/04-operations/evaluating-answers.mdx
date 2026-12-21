@@ -83,6 +83,8 @@ model call that reads the answer and gives a verdict. These rules make verdicts 
 
 ```mermaid
 flowchart LR
+  accTitle: Measuring faithfulness claim by claim
+  accDescr: An answer is split into claims. Each claim is checked against the sources. If 4 of 5 claims are supported, faithfulness is 0.8.
   A[Answer] --> C[Split into<br/>claims]
   C --> V["Check each claim<br/>against the sources"]
   V --> R["4 of 5 supported:<br/>faithfulness 0.8"]

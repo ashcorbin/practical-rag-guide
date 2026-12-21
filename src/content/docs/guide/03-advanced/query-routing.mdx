@@ -41,6 +41,8 @@ The last one is the most common reason for routing in practice.
 
 ```mermaid
 flowchart TB
+  accTitle: A router sends each question to the right source
+  accDescr: The question goes to a router. Questions with an order number go to the order system, product facts to the product index, shop policies to the help index. Questions that need both, or where the router is not sure, go to both indexes. If nothing fits, the assistant says what it can do.
   Q[Question] --> R{Router}
   R -->|order number| O[Order system]
   R -->|product facts| P[(Product index)]
