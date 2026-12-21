@@ -160,10 +160,13 @@ Both methods need only a little extra [metadata](/practical-rag-guide/reference/
 - **Access rights and other filter fields** belong on the children, because that's what gets searched. A parent must
   never contain text that its children's filter would have hidden.
 
-Frameworks have both methods built in:
+Frameworks have both methods built in. LangChain's ready-made version is parent documents, and LlamaIndex's is
+sentence windows:
 
-<Tabs>
-<TabItem label="LangChain: parents">
+<Tabs syncKey="framework">
+<TabItem label="LangChain">
+
+**Parent documents** with `ParentDocumentRetriever`:
 
 ```python title="langchain-classic 1.1.0, langchain-text-splitters 1.2.0"
 from langchain_classic.retrievers import ParentDocumentRetriever
@@ -184,7 +187,9 @@ parents = retriever.invoke("Do I get my deposit back if I cancel?")
 Sizes are in characters here, not tokens. LangChain keeps this retriever in its `langchain-classic` package.
 
 </TabItem>
-<TabItem label="LlamaIndex: sentence window">
+<TabItem label="LlamaIndex">
+
+**Sentence windows** with `SentenceWindowNodeParser`:
 
 ```python title="llama-index-core 0.14.26"
 from llama_index.core import VectorStoreIndex

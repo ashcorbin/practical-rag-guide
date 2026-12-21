@@ -14,14 +14,16 @@ pypdf==7.3.1
 beautifulsoup4==4.15.0
 
 # 02-pipeline/chunking.py uses numpy and sentence-transformers (pinned above).
-# Optional: the LangChain splitter shown on the chunking page.
+# Optional: the LangChain and LlamaIndex splitters shown on the chunking page (llama-index-core is
+# pinned under 03-advanced below).
 langchain-text-splitters==1.2.0
 
 # 02-pipeline/index_documents.py uses chromadb (pinned above) plus the loader and chunker
 # from the two previous Part 2 examples.
 
 # 02-pipeline/retrieval_basics.py uses chromadb and numpy (pinned above).
-# Optional: the LangChain retriever options shown on the retrieval basics page.
+# Optional: the LangChain and LlamaIndex retriever options shown on the retrieval basics page
+# (llama-index-core is pinned under 03-advanced below).
 langchain-core==1.9.4
 
 # 02-pipeline/citations.py uses chromadb and openai (pinned above) plus pydantic for the
