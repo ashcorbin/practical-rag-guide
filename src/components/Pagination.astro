@@ -1,0 +1,85 @@
+---
+// Previous/next links like Starlight's, but when a link leads into another part or section of the guide, it says
+// so ("Next part · Part 3: Advanced retrieval", "Next section · Reference"), so readers know they're finishing a part.
+import { Icon } from '@astrojs/starlight/components';
+import { currentSection, sectionOf } from '../utils/guide-progress';
+
+const { dir, pagination, sidebar, entry } = Astro.locals.starlightRoute;
+const { prev, next } = pagination;
+const isRtl = dir === 'rtl';
+const here = currentSection(sidebar as any);
+
+const links = [
+  prev && { rel: 'prev', link: prev, text: Astro.locals.t('page.previousLink'), icon: isRtl ? 'right-arrow' : 'left-arrow' },
+  next && { rel: 'next', link: next, text: Astro.locals.t('page.nextLink'), icon: isRtl ? 'left-arrow' : 'right-arrow' },
+]
+  .filter((item) => !!item)
+  .map((item) => {
+    const section = sectionOf(sidebar as any, item.link.href);
+    const crossing = entry.id.startsWith('guide/') && section && section !== here;
+    return { ...item, section: crossing ? section : undefined };
+  });
+---
+
+<div class="pagination-links print:hidden" dir={dir}>
+  {
+    links.map(({ rel, link, text, icon, section }) => (
+      <a href={link.href} rel={rel}>
+        <Icon name={icon as any} size="1.5rem" />
+        <span>
+          {section ? (
+            <span class="link-section">
+              {rel === 'next' ? 'Next' : 'Previous'} {/^Part \d+:/.test(section) ? 'part' : 'section'} · {section}
+            </span>
+          ) : (
+            text
+          )}
+          <br />
+          <span class="link-title">{link.label}</span>
+        </span>
+      </a>
+    ))
+  }
+</div>
+
+<style>
+  .pagination-links {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+    gap: 1rem;
+  }
+  a {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    width: 100%;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    text-decoration: none;
+    color: var(--sl-color-gray-2);
+    box-shadow: var(--sl-shadow-md);
+    overflow-wrap: anywhere;
+  }
+  [rel='next'] {
+    justify-content: end;
+    text-align: end;
+    flex-direction: row-reverse;
+  }
+  a:hover {
+    border-color: var(--sl-color-gray-2);
+  }
+  .link-title {
+    color: var(--sl-color-white);
+    font-size: var(--sl-text-2xl);
+    line-height: var(--sl-line-height-headings);
+  }
+  .link-section {
+    color: var(--sl-color-text-accent);
+    font-weight: 600;
+  }
+  svg {
+    flex-shrink: 0;
+  }
+</style>
