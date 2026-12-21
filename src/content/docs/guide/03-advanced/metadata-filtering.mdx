@@ -99,6 +99,8 @@ call to pull them out before searching.
 
 ```mermaid
 flowchart TB
+  accTitle: Self-querying: turning a chat message into a filtered search
+  accDescr: The message I need a light tent for three, under 400 euros goes to a model that fills in a fixed schema. It produces search text, light three-person tent, and conditions: category is tent, people at least 3, price at most 400. Invalid conditions are ignored. Valid ones are built into a filter in code, together with an access rule from the user's session. The filtered search runs. If it returns results, the chunks go into the prompt. If not, one condition is dropped, the user is told, and the search runs again.
   Q["I need a light tent for three,<br/>under 400 euros"] --> M[Model fills in a<br/>fixed schema]
   M --> T["Search text:<br/>light three-person tent"]
   M --> F["Conditions: category = tent,<br/>people ≥ 3, price ≤ 400"]

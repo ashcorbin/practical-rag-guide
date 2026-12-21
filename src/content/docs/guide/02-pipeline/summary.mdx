@@ -29,6 +29,8 @@ not to answer, and checks the citations before the user sees them.
 
 ```mermaid
 flowchart TB
+  accTitle: The pipeline after Part 2
+  accDescr: Indexing path, run when documents change: files in PDF, HTML, Markdown or text are loaded and cleaned into text plus metadata, chunked recursively by default, and checked for a changed content hash. Unchanged content is skipped; changed content is embedded in document mode and stored in the vector store with stable IDs, text, vectors and metadata. Query path, run for every message: a follow-up is rewritten into a standalone question, embedded in query mode, and used to retrieve with top-k, filters and MMR. If nothing is within the threshold, the reply is not found. Otherwise a prompt is built from rules, numbered sources, history and the question, an answer is generated, and its citations are checked and rendered as source links. The query path searches the vector store built by the indexing path.
   subgraph Indexing["Indexing path (when documents change)"]
     direction LR
     F[Files: PDF, HTML,<br/>Markdown, text] --> L[Load and clean<br/>text + metadata]

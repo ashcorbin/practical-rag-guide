@@ -241,6 +241,8 @@ documents change, plus one embedding per user query.
 
 ```mermaid
 flowchart TB
+  accTitle: Choosing an embedding model step by step
+  accDescr: Decision flow. If documents cannot leave your network, shortlist open-weight models; otherwise shortlist hosted and open-weight models. If documents or questions are not in English, keep only models that list your languages; otherwise any strong model is a candidate. Run a hit-rate test on 20 to 50 of your own questions. If two models are close, pick the cheaper, faster or smaller one; otherwise pick the winner. Finally, try a shorter output size if the model supports it.
   A{Can documents leave your network?} -->|No| B[Shortlist open-weight models]
   A -->|Yes| C[Shortlist hosted and open-weight models]
   B --> D{Non-English documents or questions?}

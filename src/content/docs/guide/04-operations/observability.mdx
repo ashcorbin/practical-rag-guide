@@ -34,6 +34,8 @@ Spans are nested, so you can see which step belongs to which.
 
 ```mermaid
 flowchart TD
+  accTitle: One trace with a span for each step
+  accDescr: A parent span, rag.answer, records the question, versions and whether it refused. Its child spans are: rewrite with the new query, retrieval with chunk IDs and scores, rerank with the new order, chat with the model, tokens and time, and check with citations and numbers.
   A["rag.answer<br/>question, versions, refused or not"] --> Q["rewrite<br/>the new query"]
   A --> R["retrieval<br/>chunk IDs and scores"]
   A --> K["rerank<br/>new order"]
@@ -275,6 +277,8 @@ A trace that only gets read helps one customer. Turn it into something that last
 
 ```mermaid
 flowchart LR
+  accTitle: Turning a bad answer into a lasting fix
+  accDescr: A trace of a bad answer is used to find the step that failed. The question is added to the test set, the problem is fixed and the tests run. The new version is recorded in traces, and the loop starts again with the next bad answer.
   T[Trace of a<br/>bad answer] --> D[Find the step<br/>that failed]
   D --> Q[Add the question<br/>to the test set]
   Q --> F[Fix it and<br/>run the tests]

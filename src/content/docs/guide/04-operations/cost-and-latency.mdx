@@ -72,6 +72,8 @@ routing, checking, and above all [agents](/practical-rag-guide/guide/03-advanced
 
 ```mermaid
 flowchart LR
+  accTitle: What makes up time to first token
+  accDescr: Time to first token covers rewriting and routing, search, reranking, and the model reading the prompt. After that, the model writes the answer, which adds to the total time.
   subgraph F[Time to first token]
     direction LR
     A[Rewrite,<br/>route] --> B[Search] --> C[Rerank] --> D[Model reads<br/>the prompt]

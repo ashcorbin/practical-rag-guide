@@ -27,6 +27,8 @@ The chapters of Part 4 look like separate topics, but they form a loop. Each ste
 
 ```mermaid
 flowchart TD
+  accTitle: The improvement loop of Part 4
+  accDescr: A test set of questions, quotes and answers is used to measure search and answers. If the result is not better than before, change one thing and measure again. If it is better, release one version for everything, then observe traces, signals and samples. Failed questions go back into the test set.
   TS["Test set<br/>questions, quotes, answers"] --> M["Measure<br/>search and answers"]
   M --> D{Better than<br/>before?}
   D -->|no| F[Change<br/>one thing]

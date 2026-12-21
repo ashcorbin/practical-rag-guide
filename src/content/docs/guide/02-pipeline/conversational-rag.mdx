@@ -47,6 +47,8 @@ Each turn now has up to two model calls: a short one that rewrites the question,
 
 ```mermaid
 flowchart LR
+  accTitle: The conversational RAG pipeline
+  accDescr: A new message arrives. On the first turn it is already a standalone question. On later turns it is rewritten using recent history, and if it doesn't need the documents, the assistant replies without retrieval. Otherwise the standalone question is used to retrieve chunks. The answer call gets instructions, trimmed history, sources and the message. The message and answer are stored in the history, without the sources.
   U[New message] --> F{First turn?}
   F -->|yes| S[Standalone question]
   F -->|no| W[Rewrite with<br/>recent history]

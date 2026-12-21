@@ -30,6 +30,8 @@ To answer it, you need three facts:
 
 ```mermaid
 flowchart LR
+  accTitle: A multi-hop question needs facts that depend on each other
+  accDescr: First find which tent replaced the Ridge 2: the answer is the Ridge 3. Only then can you ask how big the Ridge 3 is when packed. Separately, find how much space the Trail 40 backpack has. Both facts are then compared to answer.
   A["Which tent replaced<br/>the Ridge 2?"] -->|Ridge 3| B["How big is the<br/>Ridge 3 when packed?"]
   B --> D[Compare<br/>and answer]
   C["How much space does<br/>the Trail 40 have?"] --> D
@@ -72,6 +74,8 @@ query and you search once more:
 
 ```mermaid
 flowchart TB
+  accTitle: A retrieval loop with one retry
+  accDescr: The question is searched. A model checks whether the results are enough to answer. If yes, answer. If not, the first time it writes a query for what's missing and searches again. If it's still not enough the second time, answer the part that is covered and say what's missing.
   Q[Question] --> S[Search]
   S --> C{Enough to<br/>answer?}
   C -->|yes| A[Answer]

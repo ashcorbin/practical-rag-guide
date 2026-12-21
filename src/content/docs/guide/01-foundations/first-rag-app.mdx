@@ -29,6 +29,8 @@ shipping, membership and rental) and answers customer questions from them, citin
 
 ```mermaid
 flowchart LR
+  accTitle: How the first RAG app answers a question
+  accDescr: Five handbook passages are embedded and stored in an in-memory Chroma collection. A question is embedded and searched against the collection, which returns the top 3 passages. They go into a prompt with instructions and the question, and an OpenAI model returns an answer with citations.
   H[5 handbook passages] -->|embed + store| C[(Chroma collection<br/>in memory)]
   Q[Question] -->|embed + search| C
   C -->|top 3 passages| P[Prompt:<br/>instructions + sources + question]

@@ -45,6 +45,8 @@ them.
 
 ```mermaid
 flowchart TB
+  accTitle: Which advanced technique to try first
+  accDescr: Decision chart. Is the answer in one place? If not, go to chart B, several searches. If yes: is the right chunk in the top 50? If not, go to chart A, find the chunk. If yes: is it in the top 5? If not, use reranking. If yes: is there enough text around it? If not, use small-to-big. If yes, trim, order and check the prompt.
   A{Is the answer<br/>in one place?} -->|"no"| M[Chart B:<br/>several searches]
   A -->|"yes"| B{Right chunk in<br/>the top 50?}
   B -->|"no"| W[Chart A:<br/>find the chunk]
@@ -60,6 +62,8 @@ match?
 
 ```mermaid
 flowchart LR
+  accTitle: Chart A: when search misses the chunk
+  accDescr: Why was it missed? An exact term or code points to hybrid search. Different wording points to query rewriting, expansion or HyDE. The wrong product or date points to a metadata filter. The wrong document points to heading paths and document summaries. The wrong source searched points to query routing.
   W{Why was<br/>it missed?}
   W -->|"exact term or code"| HY[Hybrid search]
   W -->|"different wording"| QR[Query rewriting,<br/>expansion, HyDE]
@@ -72,6 +76,8 @@ flowchart LR
 
 ```mermaid
 flowchart LR
+  accTitle: Chart B: when no single chunk holds the answer
+  accDescr: What does the question need? Several independent facts point to decomposition. Facts that build on each other point to multi-step or agentic retrieval. A theme across many documents points to summaries with map and reduce. A count or a total points to a database query.
   M{What does<br/>it need?}
   M -->|"several independent facts"| DEC[Decomposition]
   M -->|"facts that build<br/>on each other"| AG[Multi-step or<br/>agentic retrieval]
@@ -124,6 +130,8 @@ narrow down, then prepare the context.
 
 ```mermaid
 flowchart TB
+  accTitle: The usual order when combining techniques
+  accDescr: The question is routed to a source, then the query is transformed by rewriting and extracting filters. Search runs with filters, using vectors and BM25, for the top 50. The results are fused with RRF, reranked from 50 to 5, expanded with small-to-big, then trimmed and ordered into the prompt. If something is missing, a check sends it back to the query transform step to retry.
   Q[Question] --> RT[Route<br/>which source?]
   RT --> QT[Transform the query<br/>rewrite, extract filters]
   QT --> S["Search with filters<br/>vectors + BM25, top 50"]

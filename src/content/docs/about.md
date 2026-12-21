@@ -23,6 +23,8 @@ a summary you can come back to later. If you meet a term you don't know, look it
 
 ```mermaid
 flowchart LR
+  accTitle: The RAG pipeline in one line
+  accDescr: Your documents are chunked, embedded and stored in a vector store. A question triggers retrieval from that store; the retrieved chunks go into a prompt, the LLM reads it and returns a grounded answer.
   D[Your documents] --> C[Chunk] --> E[Embed] --> V[(Vector store)]
   Q[Question] --> R[Retrieve]
   V --> R --> P[Prompt with context] --> L[LLM] --> A[Grounded answer]

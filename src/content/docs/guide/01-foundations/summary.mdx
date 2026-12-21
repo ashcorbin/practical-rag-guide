@@ -28,6 +28,8 @@ path** runs on every question. They meet at the vector store, and they must use 
 
 ```mermaid
 flowchart TB
+  accTitle: The full RAG flow: indexing path and query path
+  accDescr: Indexing path, run when documents change: source documents are loaded and cleaned, split into chunks, each chunk is embedded with model M, and stored in a vector store with its text and metadata. Query path, run for every question: the user question is embedded with the same model M, the nearest chunks are found using top-k and filters, a prompt is built from instructions, numbered sources and the question, the LLM generates an answer, and the answer is returned with citations. The query path searches the vector store built by the indexing path.
   subgraph Indexing["Indexing path (when documents change)"]
     direction LR
     D[Source documents<br/>PDF, HTML, wiki, tickets] --> L[Load and clean]

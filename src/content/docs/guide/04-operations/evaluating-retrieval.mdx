@@ -29,6 +29,8 @@ answers, you can't tell which one it was, and you may spend a week on the prompt
 
 ```mermaid
 flowchart LR
+  accTitle: Retrieval metrics and answer metrics look at different steps
+  accDescr: A test question is searched and returns the top-k chunks, which the model turns into an answer. Retrieval metrics look at the chunks: are the facts there? Answer metrics look at the answer: are the facts used correctly?
   Q[Test question] --> S[Search]
   S --> C[Top-k chunks]
   C --> M[Model]

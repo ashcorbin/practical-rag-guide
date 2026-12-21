@@ -37,6 +37,8 @@ chunks, so always resolve citations with the list of chunks you sent in that req
 
 ```mermaid
 flowchart LR
+  accTitle: Turning citation markers into checked source links
+  accDescr: Retrieved chunks are numbered 1 to n and the number-to-chunk map is kept in code. The model answers with numbered markers. The markers are parsed and checked: an unknown number is dropped and logged, a sentence without a citation is flagged or removed, and valid markers are renumbered, turned into links and shown to the user.
   R[Retrieved chunks] --> N["Number them 1..n<br/>keep the map in code"]
   N --> M[Model answers<br/>with markers like 1]
   M --> P[Parse markers]

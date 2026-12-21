@@ -50,6 +50,8 @@ everything in the request **and** the answer the model writes back:
 
 ```mermaid
 flowchart LR
+  accTitle: Everything in a request shares one context window
+  accDescr: One box labelled context window contains, side by side: system instructions, chat history, retrieved passages, the user question, and room for the answer. All five share the same token budget.
   subgraph W["Context window (one request)"]
     direction LR
     S[System instructions] --- H[Chat history] --- R[Retrieved passages] --- Q[User question] --- A[Room for the answer]

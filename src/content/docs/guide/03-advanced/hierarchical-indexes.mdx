@@ -64,6 +64,8 @@ A **summary index** holds one entry per document (or per chapter) with a short s
 
 ```mermaid
 flowchart LR
+  accTitle: Two-step search with a summary index
+  accDescr: The question first searches the document summaries and gets the top 3 documents. The question then searches chunks, filtered to those 3 documents, and the top 5 chunks go into the prompt.
   Q[Question] --> D[Search<br/>summaries]
   D --> T["Top 3 documents"]
   T --> F["Search chunks,<br/>filtered to those 3"]

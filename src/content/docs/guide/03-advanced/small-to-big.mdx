@@ -43,6 +43,8 @@ search.
 
 ```mermaid
 flowchart LR
+  accTitle: Small-to-big: search small units, return larger context
+  accDescr: The question searches small units and hits the sentence After that, we keep the deposit. Two ways to expand it: a sentence window adds the neighbouring sentences, or the parent document method takes the whole section. The results are merged, duplicates removed, and passed to the model as context.
   Q[Question] --> S[Search small units]
   S --> H["Hit: 'After that, we<br/>keep the deposit.'"]
   H --> W[Sentence window:<br/>add the neighbours]

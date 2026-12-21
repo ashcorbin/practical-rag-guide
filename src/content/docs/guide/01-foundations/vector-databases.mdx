@@ -51,6 +51,8 @@ Two families cover most of what you'll meet in practice.
 
     ```mermaid
     flowchart TB
+      accTitle: HNSW searches from a sparse top layer down to a dense bottom layer
+      accDescr: Three layers of connected points. The top layer has only points A and F with a long link between them. The middle layer has A, C, F and H. The bottom layer has every point from A to H in a chain. A search moves along the top layer, drops down at F to the middle layer, moves again, then drops down at H to the bottom layer for the final short hops.
       subgraph L2["Top layer: few points, long jumps"]
         direction LR
         A2((A)) --- F2((F))
@@ -77,6 +79,8 @@ Two families cover most of what you'll meet in practice.
 
     ```mermaid
     flowchart LR
+      accTitle: IVF compares the query with cluster centroids first
+      accDescr: The query is compared with the centroids. The closest cluster, cluster 3, and the second closest, cluster 7, are searched vector by vector. All other clusters are skipped.
       Q[Query] --> C{Compare with centroids}
       C -->|closest| K1[Cluster 3: search these vectors]
       C -->|2nd closest| K2[Cluster 7: search these vectors]

@@ -42,6 +42,8 @@ Everything after this stage, chunking, [embedding](/practical-rag-guide/referenc
 
 ```mermaid
 flowchart LR
+  accTitle: One loader per format, one document shape out
+  accDescr: PDF, HTML, Markdown and text files with unknown encoding each go through their own loader. All four loaders feed a shared cleaning step, which outputs a Document with text and metadata.
   PDF[PDF] --> LP[PDF loader]
   HTML[HTML] --> LH[HTML loader]
   MD[Markdown] --> LM[Markdown loader]

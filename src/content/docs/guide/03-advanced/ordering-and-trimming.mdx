@@ -52,6 +52,8 @@ In practice, this gives you an order of work:
 
 ```mermaid
 flowchart LR
+  accTitle: Trimming the reranked candidates step by step
+  accDescr: Reranked candidates are cut by relevance, near-duplicates are dropped, the number per document is limited, the rest is fitted to the token budget, ordered, and finally numbered and formatted.
   R[Reranked<br/>candidates] --> A[Cut by<br/>relevance]
   A --> B[Drop<br/>near-duplicates]
   B --> C[Limit per<br/>document]

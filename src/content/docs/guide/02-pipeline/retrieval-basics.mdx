@@ -61,6 +61,8 @@ model, instead of letting the model improvise from unrelated text.
 
 ```mermaid
 flowchart LR
+  accTitle: A similarity threshold can leave nothing to answer from
+  accDescr: The question runs a top-k search. Each result is kept if its distance is at or below the cut-off, and dropped otherwise. If anything is left, the prompt is built. If nothing is left, the app answers I don't know.
   Q[Question] --> S[Top-k search]
   S --> T{Each result:<br/>distance ≤ cut-off?}
   T -->|yes| K[Keep]
