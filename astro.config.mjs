@@ -21,6 +21,8 @@ export default defineConfig({
       components: {
         // Adds click-to-zoom for diagrams and images.
         MarkdownContent: './src/components/MarkdownContent.astro',
+        // Adds an estimated reading time under the title on guide pages.
+        PageTitle: './src/components/PageTitle.astro',
       },
       sidebar: [
         { label: 'Start here', items: [{ label: 'About this guide', slug: 'about' }] },
