@@ -18,10 +18,18 @@ export default defineConfig({
       ],
       editLink: { baseUrl: 'https://github.com/ashcorbin/practical-rag-guide/edit/main/' },
       lastUpdated: true,
-      // Site-wide styles. mobile.css: wide tables and diagrams scroll inside their own box on small screens.
+      // Site-wide styles. Fonts (Fontsource, self-hosted) and theme.css: accent colour, Inter and JetBrains Mono,
+      // tuned dark mode. mobile.css: wide tables and diagrams scroll inside their own box on small screens.
       // print.css: a chapter prints as a clean article (all tabs shown, link URLs, light colours).
       // accessibility.css: contrast fixes for diagrams in dark mode.
-      customCss: ['./src/styles/mobile.css', './src/styles/print.css', './src/styles/accessibility.css'],
+      customCss: [
+        '@fontsource-variable/inter',
+        '@fontsource-variable/jetbrains-mono',
+        './src/styles/theme.css',
+        './src/styles/mobile.css',
+        './src/styles/print.css',
+        './src/styles/accessibility.css',
+      ],
       components: {
         // Adds click-to-zoom for diagrams and images.
         MarkdownContent: './src/components/MarkdownContent.astro',

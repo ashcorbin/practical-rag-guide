@@ -1,0 +1,53 @@
+/*
+ * Site theme: a teal accent, Inter for text, JetBrains Mono for code, and a slightly deeper dark mode.
+ *
+ * Starlight reads its colours and fonts from `--sl-*` custom properties: dark mode on `:root`, light mode
+ * on `:root[data-theme='light']`. This file is unlayered, so it overrides Starlight's layered defaults.
+ * The fonts are self-hosted through Fontsource (loaded in `astro.config.mjs` `customCss`).
+ */
+
+:root {
+  --sl-font: 'Inter Variable';
+  --sl-font-mono: 'JetBrains Mono Variable';
+  --sl-hue-accent: 174;
+}
+
+/*
+ * Dark mode colours. Scoped to screens and to non-light themes: this file is unlayered, so a plain `:root`
+ * rule would also beat Starlight's light-mode and print palettes.
+ */
+@media screen {
+  :root:not([data-theme='light']) {
+    /* Accent (dark mode): bright enough for links on the dark background, calm enough for large areas. */
+    --sl-color-accent-low: hsl(var(--sl-hue-accent), 60%, 14%);
+    --sl-color-accent: hsl(var(--sl-hue-accent), 72%, 40%);
+    --sl-color-accent-high: hsl(var(--sl-hue-accent), 70%, 78%);
+
+    /*
+     * Greys (dark mode): a little deeper than Starlight's defaults and a touch less blue, so the page reads
+     * as near-black rather than navy. Text greys keep about the same lightness, so text contrast stays the same or improves.
+     */
+    --sl-color-white: hsl(0, 0%, 100%);
+    --sl-color-gray-1: hsl(215, 18%, 93%);
+    --sl-color-gray-2: hsl(215, 10%, 78%);
+    --sl-color-gray-3: hsl(215, 8%, 60%);
+    --sl-color-gray-4: hsl(215, 8%, 38%);
+    --sl-color-gray-5: hsl(215, 11%, 22%);
+    --sl-color-gray-6: hsl(215, 15%, 13%);
+    --sl-color-black: hsl(215, 18%, 8%);
+  }
+}
+
+:root[data-theme='light'] {
+  /* Accent (light mode): dark enough for link text on white (WCAG AA), with a pale tint for highlights. */
+  --sl-color-accent-low: hsl(var(--sl-hue-accent), 55%, 90%);
+  --sl-color-accent: hsl(var(--sl-hue-accent), 85%, 23%);
+  --sl-color-accent-high: hsl(var(--sl-hue-accent), 90%, 17%);
+}
+
+/* Slightly tighter letter spacing on the largest headings, which suits Inter at display sizes. */
+.sl-markdown-content :is(h1, h2),
+h1#_top,
+.hero h1 {
+  letter-spacing: -0.015em;
+}
