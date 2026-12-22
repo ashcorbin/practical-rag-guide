@@ -1,0 +1,64 @@
+/*
+ * Small-screen layout: wide content scrolls sideways inside its own box instead of shrinking or
+ * stretching the page.
+ *
+ * - Tables already scroll (Starlight makes them `display: block; overflow: auto`). Here they get a soft
+ *   shadow on the edge that has more content, and cells keep a minimum width so a many-column table
+ *   scrolls instead of squeezing each cell down to one word per line.
+ * - Mermaid diagrams normally shrink to fit the column, which makes a wide flowchart's text unreadable
+ *   on a phone. `scroll-regions.ts` stores each diagram's natural width in `--diagram-min-width`; on
+ *   narrow screens the diagram keeps at least that width and its box scrolls.
+ * - Code blocks are handled by Expressive Code, which already scrolls them and makes them focusable.
+ */
+
+/* Scroll shadows: the two `local` layers cover the shadows while the content is at that edge. */
+.sl-markdown-content table:not(:where(.not-content *)),
+.sl-markdown-content .zoomable > pre.mermaid[data-processed] {
+  --scroll-cover: var(--sl-color-bg);
+  --scroll-shadow: rgb(0 0 0 / 0.18);
+  background:
+    linear-gradient(to right, var(--scroll-cover) 30%, transparent) left / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--scroll-cover) 30%, transparent) right / 2.5rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, var(--scroll-shadow), transparent) left / 0.875rem 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, var(--scroll-shadow), transparent) right / 0.875rem 100% no-repeat scroll;
+}
+:root[data-theme='dark'] .sl-markdown-content table:not(:where(.not-content *)),
+:root[data-theme='dark'] .sl-markdown-content .zoomable > pre.mermaid[data-processed] {
+  --scroll-shadow: rgb(0 0 0 / 0.55);
+}
+
+/* Keyboard users can scroll a focused table or diagram with the arrow keys; show where focus is. */
+.sl-markdown-content table[tabindex]:focus-visible,
+.sl-markdown-content pre.mermaid[tabindex]:focus-visible {
+  outline: 2px solid var(--sl-color-text-accent);
+  outline-offset: 2px;
+}
+
+/* Long unbroken strings (URLs, file paths, identifiers) wrap in prose instead of widening the page. */
+.sl-markdown-content :is(p, li, dd, blockquote) {
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 50rem) {
+  .sl-markdown-content :is(th, td):not(:where(.not-content *)) {
+    min-width: 7.5rem;
+    padding: 0.5rem 0.75rem;
+  }
+
+  /*
+   * astro-mermaid centres diagrams with flexbox, which would cut off the left edge of anything wider
+   * than the box. A block layout with auto margins centres small diagrams and lets wide ones scroll.
+   */
+  .sl-markdown-content .zoomable > pre.mermaid[data-processed] {
+    display: block;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.5rem 0;
+    -webkit-overflow-scrolling: touch;
+  }
+  .sl-markdown-content .zoomable > pre.mermaid > svg {
+    display: block;
+    margin-inline: auto;
+    min-width: var(--diagram-min-width, 0px);
+  }
+}

@@ -3,6 +3,7 @@
 // - a visible caption: a diagram's `accTitle` line, or an image's title text (`![alt](src "Caption")`),
 // - click-to-zoom: each item gets a real <button> for keyboard and screen reader users; clicking the item also works.
 // Mermaid diagrams only render with JavaScript anyway, so building their captions in the browser loses nothing.
+// It also loads `scroll-regions.ts`, which keeps wide tables and diagrams scrollable and focusable on small screens.
 import Default from '@astrojs/starlight/components/MarkdownContent.astro';
 ---
 
@@ -22,6 +23,11 @@ import Default from '@astrojs/starlight/components/MarkdownContent.astro';
   </div>
   <div class="zoom-dialog__stage"></div>
 </dialog>
+
+<script>
+  import { setupScrollRegions } from '../utils/scroll-regions';
+  setupScrollRegions();
+</script>
 
 <script>
   const ICON =
