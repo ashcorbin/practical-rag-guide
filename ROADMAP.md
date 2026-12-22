@@ -65,8 +65,8 @@ Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples
 - [x] Reading time on each guide page (#45)
 - [x] Prev/next and "Part N of 4" progress indicator on guide pages (#46)
 - [x] Descriptive alt text and figure captions everywhere (#47)
-- [x] Mobile pass: wide tables and code scroll instead of overflow
-- [ ] Print stylesheet so a chapter prints cleanly
+- [x] Mobile pass: wide tables and code scroll instead of overflow (#48)
+- [x] Print stylesheet so a chapter prints cleanly
 - [ ] Accessibility pass: heading order, contrast, link text
 
 ## Look and feel

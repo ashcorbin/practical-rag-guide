@@ -39,7 +39,7 @@
   overflow-wrap: break-word;
 }
 
-@media (max-width: 50rem) {
+@media screen and (max-width: 50rem) {
   .sl-markdown-content :is(th, td):not(:where(.not-content *)) {
     min-width: 7.5rem;
     padding: 0.5rem 0.75rem;

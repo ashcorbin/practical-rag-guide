@@ -19,7 +19,8 @@ export default defineConfig({
       editLink: { baseUrl: 'https://github.com/ashcorbin/practical-rag-guide/edit/main/' },
       lastUpdated: true,
       // Site-wide styles. mobile.css: wide tables and diagrams scroll inside their own box on small screens.
-      customCss: ['./src/styles/mobile.css'],
+      // print.css: a chapter prints as a clean article (all tabs shown, link URLs, light colours).
+      customCss: ['./src/styles/mobile.css', './src/styles/print.css'],
       components: {
         // Adds click-to-zoom for diagrams and images.
         MarkdownContent: './src/components/MarkdownContent.astro',

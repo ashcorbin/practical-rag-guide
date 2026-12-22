@@ -1,0 +1,129 @@
+/*
+ * Print layout, on top of Starlight's own print styles (which already hide the sidebar and search and
+ * switch to light colours). Goals: a chapter prints as a clean article, nothing is cut off or hidden,
+ * and printing from dark mode uses as little ink as printing from light mode.
+ *
+ * `src/utils/print-prep.ts` adds the few hooks CSS cannot work out on its own (tab labels, long code).
+ */
+
+@media print {
+  @page {
+    margin: 16mm 15mm 18mm;
+  }
+
+  /* Navigation that means nothing on paper. Starlight's `print:hidden` loses to these components'
+     own display rules, hence the explicit selectors. */
+  .pagination-links,
+  .guide-progress__bar,
+  .zoomable__button,
+  .sl-markdown-content .anchor-link,
+  .expressive-code .copy {
+    display: none !important;
+  }
+
+  .sl-markdown-content {
+    font-size: 10.5pt;
+    line-height: 1.5;
+  }
+
+  /* External links: print the address after the text so a reader can follow it from paper.
+     Internal links are left alone; the printed chapter names the pages they point to. */
+  .sl-markdown-content a[href^='http']:not(:has(img, svg))::after {
+    content: ' (' attr(href) ')';
+    font-size: 0.85em;
+    color: var(--sl-color-gray-3);
+    overflow-wrap: anywhere;
+  }
+
+  /* Tables: lay out as real tables so the header row repeats on every page and rows stay whole. */
+  .sl-markdown-content table:not(:where(.not-content *)) {
+    display: table;
+    width: 100%;
+    overflow: visible;
+    background: none;
+  }
+  .sl-markdown-content thead {
+    display: table-header-group;
+  }
+  .sl-markdown-content tr {
+    break-inside: avoid;
+  }
+
+  /* Code: Starlight keeps every code block on one page. That leaves big blank gaps before a long
+     listing, so blocks marked long (more than ~30 lines) may split across pages. */
+  .sl-markdown-content .expressive-code.print-can-break,
+  .sl-markdown-content .expressive-code.print-can-break :is(figure, pre) {
+    break-inside: auto;
+  }
+  .sl-markdown-content .expressive-code .ec-line {
+    break-inside: avoid;
+  }
+  .expressive-code .frame pre {
+    background: transparent !important;
+    border: 1px solid var(--sl-color-gray-5) !important;
+    color: var(--sl-color-white);
+  }
+  /* Always print the light syntax theme: dark-theme token colours are pale and fade on white paper. */
+  .expressive-code .ec-line :where(span[style^='--']:not([class])) {
+    color: var(--1, inherit) !important;
+    background-color: transparent !important;
+  }
+
+  /* Diagrams: full width, never scrolled or clipped, and short enough to fit on one page. */
+  .sl-markdown-content pre.mermaid,
+  .sl-markdown-content .zoomable > pre.mermaid[data-processed] {
+    display: block;
+    overflow: visible;
+    margin: 0.5rem 0;
+    padding: 0;
+    background: none;
+  }
+  .sl-markdown-content pre.mermaid > svg {
+    display: block;
+    margin-inline: auto;
+    min-width: 0 !important;
+    max-height: 22cm;
+  }
+  /* A diagram drawn with Mermaid's dark theme (dark boxes, light text) is flipped to light on paper. */
+  :root[data-theme='dark'] .sl-markdown-content pre.mermaid > svg {
+    filter: invert(1) hue-rotate(180deg);
+  }
+  figure.diagram,
+  figure.image {
+    break-inside: avoid;
+  }
+
+  /* Tabs: print every panel, each under its tab's name, instead of only the selected one. */
+  starlight-tabs {
+    break-inside: auto;
+  }
+  starlight-tabs .tablist-wrapper {
+    display: none;
+  }
+  starlight-tabs [role='tabpanel'][hidden] {
+    display: block;
+  }
+  starlight-tabs [role='tabpanel'] {
+    margin-top: 1rem;
+  }
+  starlight-tabs [role='tabpanel'][data-print-label]::before {
+    content: attr(data-print-label);
+    display: block;
+    margin-bottom: 0.4rem;
+    padding-bottom: 0.2rem;
+    border-bottom: 1px solid var(--sl-color-gray-5);
+    font-weight: 600;
+    color: var(--sl-color-white);
+    break-after: avoid;
+  }
+
+  /* Keep a heading with the paragraph that follows it, and boxes whole where they are short. */
+  .sl-markdown-content :is(h2, h3, h4) {
+    break-after: avoid;
+    break-inside: avoid;
+  }
+  .learning-box,
+  .takeaways-box {
+    break-inside: avoid;
+  }
+}
