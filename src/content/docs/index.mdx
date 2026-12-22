@@ -5,11 +5,110 @@ template: splash
 hero:
   tagline: Build, improve and run Retrieval Augmented Generation systems, from your first pipeline to production.
   actions:
-    - text: Start reading
-      link: /practical-rag-guide/about/
+    - text: Start with Part 1
+      link: /practical-rag-guide/guide/01-foundations/what-is-rag/
       icon: right-arrow
+    - text: About this guide
+      link: /practical-rag-guide/about/
+      variant: secondary
     - text: View on GitHub
       link: https://github.com/ashcorbin/practical-rag-guide
       icon: external
       variant: minimal
 ---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+Retrieval Augmented Generation (RAG) lets a language model answer from your own documents: it searches them
+first, then writes an answer from what it found. This guide shows you how to build that, how to make the search
+better, and how to tell whether it works.
+
+## The whole system on one page
+
+```mermaid
+flowchart TB
+  accTitle: The two halves of a RAG system, and the step that keeps them honest
+  accDescr: Indexing happens ahead of time. Your documents are loaded and cut into chunks, each chunk is embedded, and the vectors go into a vector index. Answering happens for every question, using that index. The question is used to search the index, the results are reranked and trimmed, and a model writes an answer that cites the chunks it used. A dotted arrow leads from answering to a final step, evaluate, monitor and fix, where you measure the answers and change whatever is falling short.
+  subgraph Indexing["Indexing: done ahead of time"]
+    direction LR
+    D[Your documents] --> L[Load and chunk] --> E[Embed] --> V[(Vector index)]
+  end
+  subgraph Answering["Answering: done for every question"]
+    direction LR
+    Q[Question] --> S[Search the index] --> R[Rerank and trim] --> G[Model writes a cited answer]
+  end
+  Indexing --> Answering
+  Answering -.-> M[Evaluate, monitor and fix]
+```
+
+Part 1 explains this picture. Part 2 builds every box in it. Part 3 makes search and ranking smarter, and Part 4
+covers the dotted step: measuring quality, finding what to fix, and keeping the system healthy once people use it.
+
+## What you get
+
+<CardGrid>
+  <Card title="Code you can run" icon="rocket">
+    20 short Python scripts in the `examples/` folder, one per hands-on chapter, with every library version
+    pinned. Several have an offline mode that needs no API key.
+  </Card>
+  <Card title="Plain explanations" icon="open-book">
+    Each term is explained the first time it appears and linked to the glossary. Written for developers who
+    know some Python; no machine learning background assumed.
+  </Card>
+  <Card title="Diagrams with descriptions" icon="puzzle">
+    Pipelines and trade-offs are drawn as diagrams you can enlarge, and each one has a written description for
+    screen reader users.
+  </Card>
+  <Card title="Ready for production" icon="setting">
+    Evaluation, tracing, cost, security and a production checklist, so the prototype you build can survive real
+    users and real documents.
+  </Card>
+</CardGrid>
+
+## The four parts
+
+<CardGrid>
+  <LinkCard
+    title="Part 1: Foundations"
+    description="6 pages. What RAG is, how embeddings and vector databases work, and a first working app in under 100 lines."
+    href="/practical-rag-guide/guide/01-foundations/what-is-rag/"
+  />
+  <LinkCard
+    title="Part 2: Building the pipeline"
+    description="9 pages. Loading, chunking, embedding and indexing documents, then retrieval, prompting, citations and chat history."
+    href="/practical-rag-guide/guide/02-pipeline/loading-documents/"
+  />
+  <LinkCard
+    title="Part 3: Advanced retrieval"
+    description="10 pages. Query rewriting, hybrid search, reranking, metadata filters, routing and multi-step retrieval."
+    href="/practical-rag-guide/guide/03-advanced/query-rewriting/"
+  />
+  <LinkCard
+    title="Part 4: Evaluation and operations"
+    description="8 pages. Measuring retrieval and answers, building a test set, tracing, cost, security and going live."
+    href="/practical-rag-guide/guide/04-operations/evaluating-retrieval/"
+  />
+</CardGrid>
+
+New to RAG? Read the parts in order. If you already have a working pipeline, start with Part 3 or Part 4. Every
+part ends with a summary page you can use as a refresher.
+
+## Keep these close
+
+<CardGrid>
+  <LinkCard
+    title="Glossary"
+    description="Short definitions of every term used in the guide."
+    href="/practical-rag-guide/reference/glossary/"
+  />
+  <LinkCard
+    title="Cheat sheet"
+    description="A starting value for every setting, the metrics, and how to find what's broken, on one page."
+    href="/practical-rag-guide/reference/cheat-sheet/"
+  />
+  <LinkCard
+    title="Further reading"
+    description="Official docs and the papers behind each technique."
+    href="/practical-rag-guide/reference/further-reading/"
+  />
+</CardGrid>
