@@ -20,7 +20,8 @@ export default defineConfig({
       lastUpdated: true,
       // Site-wide styles. mobile.css: wide tables and diagrams scroll inside their own box on small screens.
       // print.css: a chapter prints as a clean article (all tabs shown, link URLs, light colours).
-      customCss: ['./src/styles/mobile.css', './src/styles/print.css'],
+      // accessibility.css: contrast fixes for diagrams in dark mode.
+      customCss: ['./src/styles/mobile.css', './src/styles/print.css', './src/styles/accessibility.css'],
       components: {
         // Adds click-to-zoom for diagrams and images.
         MarkdownContent: './src/components/MarkdownContent.astro',

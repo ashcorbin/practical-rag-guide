@@ -162,7 +162,7 @@ Some models are trained to embed questions and documents slightly differently, b
 long passage that answers it don't look alike. You tell the model which one it's looking at:
 
 - **Voyage**: `input_type="query"` or `"document"`. The
-  [docs](https://docs.voyageai.com/embeddings/) explain that this prepends a short fixed instruction to the text.
+  [Voyage embeddings documentation](https://docs.voyageai.com/embeddings/) explains that this prepends a short fixed instruction to the text.
 - **Qwen3-Embedding**: a one-sentence task instruction on queries only, which Sentence Transformers applies with
   `prompt_name="query"`.
 - **Sentence Transformers in general**: `encode_query` and `encode_document` pick the right prompt when the model

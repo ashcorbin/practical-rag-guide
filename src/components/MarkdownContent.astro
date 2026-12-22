@@ -4,7 +4,8 @@
 // - click-to-zoom: each item gets a real <button> for keyboard and screen reader users; clicking the item also works.
 // Mermaid diagrams only render with JavaScript anyway, so building their captions in the browser loses nothing.
 // It also loads `scroll-regions.ts`, which keeps wide tables and diagrams scrollable and focusable on small screens,
-// and `print-prep.ts`, which adds the hooks the print stylesheet needs.
+// `print-prep.ts`, which adds the hooks the print stylesheet needs, and `task-list-labels.ts`, which names checklist
+// checkboxes for screen readers.
 import Default from '@astrojs/starlight/components/MarkdownContent.astro';
 ---
 
@@ -28,8 +29,10 @@ import Default from '@astrojs/starlight/components/MarkdownContent.astro';
 <script>
   import { setupScrollRegions } from '../utils/scroll-regions';
   import { preparePrint } from '../utils/print-prep';
+  import { labelTaskLists } from '../utils/task-list-labels';
   setupScrollRegions();
   preparePrint();
+  labelTaskLists();
 </script>
 
 <script>
