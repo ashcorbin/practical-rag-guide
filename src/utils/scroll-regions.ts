@@ -6,6 +6,8 @@
  * - Any table or diagram that currently scrolls sideways becomes focusable (`tabindex="0"`), so keyboard
  *   users can reach it and scroll it with the arrow keys. It loses the tab stop again when it fits.
  *   Expressive Code does the same for code blocks.
+ * - Every such scrolling box is a named region with a name of its own ("Diagram: <caption>",
+ *   "Code: <file name>"), so screen reader users can tell the regions on a page apart.
  */
 
 /** Smallest scale a diagram is drawn at on narrow screens. Mermaid's 16px labels stay above 10px. */
@@ -20,7 +22,7 @@ function updateFocusable(el: HTMLElement) {
     if (el.matches('pre.mermaid')) {
       // Tables keep their table role; a diagram's box needs a name of its own.
       el.setAttribute('role', 'region');
-      el.setAttribute('aria-label', 'Diagram, scrolls sideways');
+      el.setAttribute('aria-label', diagramName(el));
     }
   } else if (!scrolls && marked) {
     delete el.dataset.scrollRegion;
@@ -28,6 +30,28 @@ function updateFocusable(el: HTMLElement) {
     el.removeAttribute('role');
     el.removeAttribute('aria-label');
   }
+}
+
+/** The diagram's caption (its `accTitle`), which the zoom script puts in the surrounding figure. */
+function diagramName(pre: HTMLElement) {
+  const caption = pre.closest('figure')?.querySelector('figcaption')?.textContent?.trim();
+  return caption ? `Diagram: ${caption}` : 'Diagram';
+}
+
+/**
+ * Expressive Code turns a code block that scrolls into `role="region"` but gives it no name, so a page
+ * with several of them has several identical "region" landmarks. Name each after the code block's file
+ * title, or its language and position on the page.
+ */
+function nameCodeRegion(pre: HTMLElement) {
+  if (pre.getAttribute('role') !== 'region') {
+    pre.removeAttribute('aria-label');
+    return;
+  }
+  const blocks = [...document.querySelectorAll('.sl-markdown-content .expressive-code pre')];
+  const title = pre.closest('.frame')?.querySelector('.title')?.textContent?.trim();
+  const language = pre.dataset.language && pre.dataset.language !== 'text' ? `${pre.dataset.language} ` : '';
+  pre.setAttribute('aria-label', title ? `Code: ${title}` : `Code: ${language}example ${blocks.indexOf(pre) + 1}`);
 }
 
 function setDiagramWidth(pre: HTMLElement) {
@@ -61,4 +85,13 @@ export function setupScrollRegions(root: ParentNode = document) {
       }
     }
   }).observe(content, { childList: true, subtree: true });
+
+  // Expressive Code adds and removes `role="region"` as code blocks start or stop scrolling.
+  content.querySelectorAll<HTMLElement>('.expressive-code pre').forEach(nameCodeRegion);
+  new MutationObserver((mutations) => {
+    for (const mutation of mutations) {
+      const target = mutation.target as HTMLElement;
+      if (target.matches('.expressive-code pre')) nameCodeRegion(target);
+    }
+  }).observe(content, { attributes: true, attributeFilter: ['role'], subtree: true });
 }
