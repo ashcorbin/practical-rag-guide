@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <!-- Practical RAG Guide mark: a page of text with one chunk pulled out of it, as retrieval does. -->
+  <rect width="32" height="32" rx="7" fill="#096c63"/>
+  <path d="M9 5.5h8.5l5.5 5.5v15.5a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-20a1 1 0 0 1 1-1z" fill="#ffffff"/>
+  <path d="M17.5 5.5v4.5a1 1 0 0 0 1 1H23z" fill="#b9e6df"/>
+  <rect x="11" y="13" width="9" height="2" rx="1" fill="#9fb3b0"/>
+  <rect x="11" y="17" width="16" height="3.2" rx="1.6" fill="#14b8a6"/>
+  <rect x="11" y="22.2" width="6.5" height="2" rx="1" fill="#9fb3b0"/>
+</svg>

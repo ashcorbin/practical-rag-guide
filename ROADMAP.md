@@ -71,8 +71,8 @@ Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples
 
 ## Look and feel
 - [x] Landing page: feature cards, the four parts as cards, a hero diagram (#51)
-- [x] Custom theme: accent color, typography (Inter + JetBrains Mono), tuned dark mode
-- [ ] Logo and favicon
+- [x] Custom theme: accent color, typography (Inter + JetBrains Mono), tuned dark mode (#52)
+- [x] Logo and favicon
 - [ ] Code block styling: titles, line highlights, terminal frames
 - [ ] Custom 404 page
 - [ ] Social preview (Open Graph) images per page
