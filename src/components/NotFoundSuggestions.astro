@@ -1,0 +1,79 @@
+---
+/**
+ * "Were you looking for…" list on the 404 page.
+ *
+ * Turns the missing URL into search words (`/guide/02-pipeline/chunkng-strategies/` → "chunkng strategies") and asks the
+ * site's Pagefind index for the closest pages. Pagefind only exists in a production build (`npm run build`), so in
+ * `astro dev`, or if the search finds nothing, the box stays hidden and the rest of the 404 page still works.
+ * API: https://pagefind.app/docs/api/
+ */
+const bundle = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/pagefind/pagefind.js`;
+---
+
+<nav class="not-found-suggestions" aria-labelledby="not-found-suggestions-title" data-bundle={bundle} hidden>
+  <h2 id="not-found-suggestions-title">Were you looking for one of these?</h2>
+  <ul></ul>
+</nav>
+
+<script>
+  // Path segments that say nothing about the topic of the page.
+  const IGNORE = new Set(['practical', 'rag', 'guide', 'index', 'html', 'reference', 'foundations', 'pipeline', 'advanced', 'operations']);
+
+  function searchWords(pathname: string): string[] {
+    const words = decodeURIComponent(pathname)
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length > 2 && !/^\d+$/.test(w) && !IGNORE.has(w));
+    return [...new Set(words)];
+  }
+
+  async function suggest(box: HTMLElement) {
+    const words = searchWords(location.pathname);
+    if (words.length === 0) return;
+    const pagefind = await import(/* @vite-ignore */ box.dataset.bundle!);
+
+    // All words together first; if that finds nothing (a typo in one word), try each word on its own.
+    const queries = [words.join(' '), ...(words.length > 1 ? words : [])];
+    const seen = new Map<string, string>();
+    for (const query of queries) {
+      const { results } = await pagefind.search(query);
+      for (const result of results.slice(0, 5)) {
+        const data = await result.data();
+        if (!seen.has(data.url)) seen.set(data.url, data.meta.title);
+      }
+      if (seen.size >= 3) break;
+    }
+    if (seen.size === 0) return;
+
+    const list = box.querySelector('ul')!;
+    for (const [url, title] of [...seen].slice(0, 5)) {
+      const link = document.createElement('a');
+      link.href = url;
+      link.textContent = title; // meta is raw text from the index, so never set it as HTML
+      const item = document.createElement('li');
+      item.append(link);
+      list.append(item);
+    }
+    box.hidden = false;
+  }
+
+  const box = document.querySelector<HTMLElement>('.not-found-suggestions');
+  if (box) suggest(box).catch(() => {}); // no index (dev server) or a failed load: keep the box hidden
+</script>
+
+<style>
+  .not-found-suggestions {
+    border: 1px solid var(--sl-color-gray-5);
+    border-inline-start: 4px solid var(--sl-color-accent);
+    border-radius: 0.5rem;
+    padding: 1rem 1.25rem;
+  }
+  .not-found-suggestions h2 {
+    font-size: var(--sl-text-lg);
+    margin: 0 0 0.5rem;
+  }
+  .not-found-suggestions ul {
+    margin: 0;
+    padding-inline-start: 1.25rem;
+  }
+</style>

@@ -1,0 +1,61 @@
+---
+title: Page not found
+description: This page doesn't exist. Find what you were looking for in the four parts of the guide or the reference pages.
+template: splash
+editUrl: false
+lastUpdated: false
+pagefind: false
+hero:
+  title: Page not found
+  tagline: There's no page at this address. The link may be out of date or have a typo. These should get you back on track.
+  actions:
+    - text: Home page
+      link: /practical-rag-guide/
+      icon: right-arrow
+    - text: Start with Part 1
+      link: /practical-rag-guide/guide/01-foundations/what-is-rag/
+      variant: secondary
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+import NotFoundSuggestions from '../../components/NotFoundSuggestions.astro';
+
+<NotFoundSuggestions />
+
+## Search the guide
+
+Use the search box at the top of the page. It searches every chapter, the glossary and the cheat sheet.
+
+## Browse the four parts
+
+<CardGrid>
+  <LinkCard
+    title="Part 1: Foundations"
+    description="What RAG is, embeddings, vector databases and a first working app."
+    href="/practical-rag-guide/guide/01-foundations/what-is-rag/"
+  />
+  <LinkCard
+    title="Part 2: Building the pipeline"
+    description="Loading, chunking, indexing, retrieval, prompting, citations and chat history."
+    href="/practical-rag-guide/guide/02-pipeline/loading-documents/"
+  />
+  <LinkCard
+    title="Part 3: Advanced retrieval"
+    description="Query rewriting, hybrid search, reranking, filtering, routing and agentic retrieval."
+    href="/practical-rag-guide/guide/03-advanced/query-rewriting/"
+  />
+  <LinkCard
+    title="Part 4: Evaluation and operations"
+    description="Measuring retrieval and answers, test sets, tracing, cost, security and going to production."
+    href="/practical-rag-guide/guide/04-operations/evaluating-retrieval/"
+  />
+</CardGrid>
+
+## Quick reference
+
+- [Glossary](/practical-rag-guide/reference/glossary/): every term the guide uses, in one place.
+- [Cheat sheet](/practical-rag-guide/reference/cheat-sheet/): the main decisions and defaults on one page.
+- [Further reading](/practical-rag-guide/reference/further-reading/): official docs and papers.
+
+If you followed a link from inside this guide, please [open an issue](https://github.com/ashcorbin/practical-rag-guide/issues/new?title=Broken%20link)
+and say where it was, so it can be fixed.
