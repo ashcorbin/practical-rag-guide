@@ -31,7 +31,7 @@ export default defineConfig({
       // Site-wide styles. Fonts (Fontsource, self-hosted) and theme.css: accent colour, Inter and JetBrains Mono,
       // tuned dark mode. mobile.css: wide tables and diagrams scroll inside their own box on small screens.
       // print.css: a chapter prints as a clean article (all tabs shown, link URLs, light colours).
-      // accessibility.css: contrast fixes for diagrams in dark mode.
+      // accessibility.css: contrast fixes for diagrams in dark mode. code.css: teal line highlights in code blocks.
       customCss: [
         '@fontsource-variable/inter',
         '@fontsource-variable/jetbrains-mono',
@@ -39,7 +39,13 @@ export default defineConfig({
         './src/styles/mobile.css',
         './src/styles/print.css',
         './src/styles/accessibility.css',
+        './src/styles/code.css',
       ],
+      // Code blocks: Starlight's Expressive Code with rounded frames. Titles (title="..."), line highlights ({3,7})
+      // and terminal frames (shell languages, or frame="terminal" for program output) are set per block in Markdown.
+      expressiveCode: {
+        styleOverrides: { borderRadius: '0.5rem' },
+      },
       components: {
         // Adds click-to-zoom for diagrams and images.
         MarkdownContent: './src/components/MarkdownContent.astro',

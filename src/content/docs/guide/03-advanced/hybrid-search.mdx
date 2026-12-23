@@ -188,7 +188,7 @@ Writing BM25 yourself is useful once. For a real collection, use one of these.
 [`bm25s`](https://github.com/xhluca/bm25s) is a fast BM25 library built on NumPy. Its default token pattern splits on
 hyphens and ignores one-character tokens, so pass your own pattern if your documents contain codes:
 
-```python title="BM25 with bm25s 0.3.17"
+```python title="BM25 with bm25s 0.3.17" {3} "token_pattern=PATTERN"
 import bm25s
 
 PATTERN = r"(?u)\b\w+(?:-\w+)*\b"  # keeps RDG-3 and PL-8530 whole

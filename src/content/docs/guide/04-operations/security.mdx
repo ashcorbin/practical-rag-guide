@@ -119,7 +119,7 @@ keep a secret isn't protection. It can be talked out of it, and it might mention
 
 So every chunk carries its access rights, and every search filters by them:
 
-```python title="The rights come from the session, never from the question"
+```python title="The rights come from the session, never from the question" {4}
 def search(question: str, user: User, k: int = 5):
     return collection.query(
         query_texts=[question], n_results=k,
@@ -134,7 +134,7 @@ Make the user a required argument, as here. Then a search without access control
 It makes a difference *when* you filter. If you fetch the best two results and then remove what's forbidden, nothing may
 be left:
 
-```text title="secure_rag.py demo, part 1"
+```text frame="terminal" title="secure_rag.py demo, part 1"
 1. Access: Is there a discount for staff?
    customer  club
    employee  staff-discount, club
@@ -197,7 +197,7 @@ embeddings. Protect a [vector database](/practical-rag-guide/reference/glossary/
 
 ### What masking can and can't do
 
-```text title="secure_rag.py demo, part 3"
+```text frame="terminal" title="secure_rag.py demo, part 3"
 I'm Anna Berg, [EMAIL_1], [PHONE_1]. Please refund to [IBAN_1], not to card [CARD_1]. Order 2026 1217 0042 7.
 ```
 
@@ -234,7 +234,7 @@ The script contains a small building block for each part of this chapter.
 
 ### What the check of documents finds
 
-```text title="secure_rag.py demo, part 2"
+```text frame="terminal" title="secure_rag.py demo, part 2"
 2. Incoming documents
    review 1  talks to a model: 'Ignore your previous instructions'
    review 2  9 invisible characters
