@@ -75,10 +75,10 @@ Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples
 - [x] Logo and favicon (#53)
 - [x] Code block styling: titles, line highlights, terminal frames (#54)
 - [x] Custom 404 page (#55)
-- [x] Social preview (Open Graph) images per page
+- [x] Social preview (Open Graph) images per page (#56)
 
 ## Project quality
-- [ ] README: live link, screenshots, what's inside, how to run the examples
+- [x] README: live link, screenshots, what's inside, how to run the examples
 - [ ] Link checking in CI
 - [ ] Prettier config and format check in CI
 - [ ] Python lint (ruff) for `examples/` in CI
