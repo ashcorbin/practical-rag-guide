@@ -78,7 +78,7 @@ The site is built with [Astro Starlight](https://starlight.astro.build/) and dep
 ```bash
 npm ci
 npm run dev       # local server with live reload
-npm run build     # production build into dist/, what CI runs
+npm run build     # production build into dist/, what CI runs; fails on a broken internal link
 npm run preview   # serve the production build (search and the 404 page only work here)
 ```
 

@@ -2,6 +2,7 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import mermaid from 'astro-mermaid';
+import starlightLinksValidator from 'starlight-links-validator';
 
 export default defineConfig({
   site: 'https://ashcorbin.github.io',
@@ -11,6 +12,11 @@ export default defineConfig({
     mermaid({ theme: 'default', autoTheme: true }),
     starlight({
       title: 'Practical RAG Guide',
+      plugins: [
+        // Fails `npm run build` (and so CI) on a broken internal link or a #hash that doesn't exist on the target page.
+        // Absolute links to this site (https://ashcorbin.github.io/practical-rag-guide/...) are checked the same way.
+        starlightLinksValidator({ sameSitePolicy: 'validate' }),
+      ],
       description:
         'A hands-on guide to building, improving and running Retrieval Augmented Generation systems.',
       // Logo mark (a page with one chunk pulled out of it) beside the site title, and the same mark as the favicon.

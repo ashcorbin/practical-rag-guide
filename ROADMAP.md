@@ -78,8 +78,8 @@ Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples
 - [x] Social preview (Open Graph) images per page (#56)
 
 ## Project quality
-- [x] README: live link, screenshots, what's inside, how to run the examples
-- [ ] Link checking in CI
+- [x] README: live link, screenshots, what's inside, how to run the examples (#57)
+- [x] Link checking in CI
 - [ ] Prettier config and format check in CI
 - [ ] Python lint (ruff) for `examples/` in CI
 - [ ] Dependabot for npm, pip and GitHub Actions
