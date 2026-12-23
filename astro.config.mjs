@@ -13,6 +13,16 @@ export default defineConfig({
       title: 'Practical RAG Guide',
       description:
         'A hands-on guide to building, improving and running Retrieval Augmented Generation systems.',
+      // Logo mark (a page with one chunk pulled out of it) beside the site title, and the same mark as the favicon.
+      // public/favicon.svg is Starlight's default favicon path; the PNG covers iOS home-screen bookmarks.
+      logo: { src: './src/assets/logo.svg' },
+      favicon: '/favicon.svg',
+      head: [
+        {
+          tag: 'link',
+          attrs: { rel: 'apple-touch-icon', href: '/practical-rag-guide/apple-touch-icon.png' },
+        },
+      ],
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/ashcorbin/practical-rag-guide' },
       ],
