@@ -1,0 +1,18 @@
+/*
+ * Code blocks (Expressive Code, built into Starlight).
+ *
+ * Highlighted lines and inline marks use the site's teal instead of Starlight's neutral grey, so the line a snippet
+ * is about stands out. Expressive Code sets these variables inside a cascade layer; this file is unlayered, so it wins,
+ * and `--sl-color-accent` already switches between the light and dark values from theme.css.
+ * The rounded corners are set in astro.config.mjs (`expressiveCode.styleOverrides.borderRadius`).
+ */
+.expressive-code {
+  --ec-tm-markBg: color-mix(in srgb, var(--sl-color-accent) 16%, transparent);
+  --ec-tm-markBrdCol: var(--sl-color-accent);
+}
+
+/* Show code exactly as typed: JetBrains Mono would otherwise draw `<=` as `≤` and `!=` as `≠`. */
+.expressive-code pre,
+.sl-markdown-content code {
+  font-variant-ligatures: none;
+}

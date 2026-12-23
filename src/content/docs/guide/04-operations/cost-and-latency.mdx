@@ -35,7 +35,7 @@ In RAG, the input is far larger than the output, because every question takes it
 for a typical large prompt: 1,500 tokens of rules and examples, 15 chunks of 400 tokens, a short question, and an answer
 of 200 tokens.
 
-```text title="cost_latency.py estimate"
+```text frame="terminal" title="cost_latency.py estimate"
 7530 input tokens (1500 fixed), 200 output tokens
 
                                       per 1,000  compared
@@ -124,7 +124,7 @@ customer. If you forget the index version, the cache repeats last month's prices
 
 The example script shows what may be reused and what may not:
 
-```text title="cost_latency.py cache"
+```text frame="terminal" title="cost_latency.py cache"
 miss  How heavy is the Ridge 2?           first time
 hit   how heavy is the  ridge 2           same question, typed differently
 miss  How heavy is the Ridge 3?           one character apart, another answer
@@ -176,7 +176,7 @@ extra to write the whole prompt to the cache, and then never read it again. That
 The remedy has two parts. First, put what never changes at the start: rules, examples, output format. Then come the
 chunks, and the question last. A date or a user name in the first line ruins it. Second, mark where the fixed part ends:
 
-```python title="Cache the fixed part only"
+```python title="Cache the fixed part only" {3,7}
 response = client.responses.create(
     model="gpt-6.2-sol",
     prompt_cache_options={"mode": "explicit"},  # only write what is marked below

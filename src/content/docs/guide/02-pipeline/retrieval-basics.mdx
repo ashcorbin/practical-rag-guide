@@ -175,7 +175,7 @@ Both popular frameworks expose all three settings. The names differ, but the ide
 <Tabs syncKey="framework">
 <TabItem label="LangChain">
 
-```python title="langchain-core 1.9.4"
+```python title="langchain-core 1.9.4" 'search_type="similarity_score_threshold"' 'search_type="mmr"'
 retriever = vector_store.as_retriever(search_kwargs={"k": 4})  # plain top-k
 retriever = vector_store.as_retriever(
     search_type="similarity_score_threshold", search_kwargs={"score_threshold": 0.5}

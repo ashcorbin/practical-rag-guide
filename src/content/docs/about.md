@@ -19,6 +19,30 @@ a summary you can come back to later. If you meet a term you don't know, look it
 - **Advanced retrieval:** techniques for when simple similarity search isn't enough.
 - **Evaluation and operations:** measuring quality, tracing, cost, and running it in production.
 
+## Reading the code
+
+Code blocks follow a few conventions, so you can tell at a glance what you're looking at:
+
+- **A title on a tab** names the file the code comes from, like `examples/02-pipeline/chunking.py`, or the library
+  version a snippet was checked against.
+- **A terminal window** (three dots, no tab) holds commands to type, or the output a script prints.
+- **A highlighted line** is the one the surrounding text is talking about. Everything else is there for context.
+
+For example, these are commands to run:
+
+```bash
+pip install -r examples/requirements.txt
+python examples/01-foundations/first_rag_app.py
+```
+
+And this snippet is about one line, the call that keeps only close matches:
+
+```python title="Keep only close matches" {3}
+def close_matches(hits, limit=0.35):
+    # hits: (chunk, distance) pairs, smallest distance first
+    return [chunk for chunk, distance in hits if distance <= limit]
+```
+
 ## The big picture
 
 ```mermaid
