@@ -23,6 +23,8 @@ export default defineConfig({
           attrs: { rel: 'apple-touch-icon', href: '/practical-rag-guide/apple-touch-icon.png' },
         },
       ],
+      // Adds og:image and twitter:image tags pointing at the per-page images from src/pages/og/[...slug].png.ts.
+      routeMiddleware: './src/route-data.ts',
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/ashcorbin/practical-rag-guide' },
       ],
