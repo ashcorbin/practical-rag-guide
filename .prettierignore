@@ -1,0 +1,18 @@
+# Build output and dependencies
+dist/
+.astro/
+node_modules/
+package-lock.json
+
+# Guide content: Prettier's MDX support targets MDX 1, and these pages use MDX 3 syntax
+# (imports, JSX components, Starlight asides). Prose is reviewed by hand instead.
+*.md
+*.mdx
+
+# Python examples are linted separately; data files are kept exactly as written.
+examples/
+*.jsonl
+
+# Static files copied as-is
+public/
+docs/screenshots/

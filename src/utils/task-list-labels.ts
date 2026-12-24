@@ -14,7 +14,9 @@ const BLOCK = 'p, ul, ol, div, pre, blockquote, table';
 
 export function labelTaskLists(root: ParentNode = document) {
   let count = 0;
-  for (const checkbox of root.querySelectorAll<HTMLInputElement>('.sl-markdown-content li > input[type="checkbox"], .sl-markdown-content li > p:first-child > input[type="checkbox"]')) {
+  for (const checkbox of root.querySelectorAll<HTMLInputElement>(
+    '.sl-markdown-content li > input[type="checkbox"], .sl-markdown-content li > p:first-child > input[type="checkbox"]',
+  )) {
     if (checkbox.hasAttribute('aria-labelledby') || checkbox.labels?.length) continue;
 
     // The label is the inline content after the checkbox, up to any nested list or other block.

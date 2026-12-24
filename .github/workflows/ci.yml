@@ -13,6 +13,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      # Code and config files must match .prettierrc.mjs. Run `npm run format` locally to fix.
+      - name: Check formatting
+        run: npm run format:check
       # Also validates every internal link and #hash (starlight-links-validator); a broken one fails this step
       # and is listed in the job summary.
       - run: npm run build

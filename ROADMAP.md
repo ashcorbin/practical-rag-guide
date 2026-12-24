@@ -79,8 +79,8 @@ Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples
 
 ## Project quality
 - [x] README: live link, screenshots, what's inside, how to run the examples (#57)
-- [x] Link checking in CI
-- [ ] Prettier config and format check in CI
+- [x] Link checking in CI (#58)
+- [x] Prettier config and format check in CI
 - [ ] Python lint (ruff) for `examples/` in CI
 - [ ] Dependabot for npm, pip and GitHub Actions
 - [ ] CONTRIBUTING.md and issue templates
