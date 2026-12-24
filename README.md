@@ -94,5 +94,8 @@ src/pages/og/        social preview images, one per page, drawn at build time
 examples/            the runnable Python scripts and their pinned requirements
 ```
 
+[Dependabot](.github/dependabot.yml) opens update PRs every Monday for the npm packages, the pinned Python
+libraries in `examples/` and the GitHub Actions. Minor and patch updates come grouped, one PR per ecosystem.
+
 Planned work is listed in [ROADMAP.md](ROADMAP.md), one pull request per item. All prose, code and diagrams in the
 guide are original.

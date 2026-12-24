@@ -81,8 +81,8 @@ Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples
 - [x] README: live link, screenshots, what's inside, how to run the examples (#57)
 - [x] Link checking in CI (#58)
 - [x] Prettier config and format check in CI (#59)
-- [x] Python lint (ruff) for `examples/` in CI
-- [ ] Dependabot for npm, pip and GitHub Actions
+- [x] Python lint (ruff) for `examples/` in CI (#60)
+- [x] Dependabot for npm, pip and GitHub Actions
 - [ ] CONTRIBUTING.md and issue templates
 - [ ] `llms.txt` for the site
 - [ ] Search tuning: page weights and excluded pages
