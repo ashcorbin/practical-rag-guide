@@ -36,6 +36,9 @@ export default defineConfig({
       // Adds og:image and twitter:image tags pointing at the per-page images from src/pages/og/[...slug].png.ts.
       routeMiddleware: './src/route-data.ts',
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/ashcorbin/practical-rag-guide' }],
+      // Search (Pagefind) keeps Starlight's ranking defaults. Our components mark their fixed text (progress line,
+      // reading time, zoom dialog) with data-pagefind-ignore, and a page can lower its search weight with
+      // `searchWeight` in its frontmatter (see src/content.config.ts).
       editLink: { baseUrl: 'https://github.com/ashcorbin/practical-rag-guide/edit/main/' },
       lastUpdated: true,
       // Site-wide styles. Fonts (Fontsource, self-hosted) and theme.css: accent colour, Inter and JetBrains Mono,

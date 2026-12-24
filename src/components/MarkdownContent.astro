@@ -6,14 +6,26 @@
 // It also loads `scroll-regions.ts`, which keeps wide tables and diagrams scrollable and focusable on small screens,
 // `print-prep.ts`, which adds the hooks the print stylesheet needs, and `task-list-labels.ts`, which names checklist
 // checkboxes for screen readers.
+// Pages with a `searchWeight` in their frontmatter get it as Pagefind's data-pagefind-weight on all their content.
+// The zoom dialog's fixed text is left out of the search index.
 import Default from '@astrojs/starlight/components/MarkdownContent.astro';
+
+const { searchWeight } = Astro.locals.starlightRoute.entry.data;
 ---
 
-<Default>
-  <slot />
-</Default>
+{searchWeight === undefined ? (
+  <Default>
+    <slot />
+  </Default>
+) : (
+  <div data-pagefind-weight={searchWeight}>
+    <Default>
+      <slot />
+    </Default>
+  </div>
+)}
 
-<dialog class="zoom-dialog" aria-label="Enlarged view">
+<dialog class="zoom-dialog" aria-label="Enlarged view" data-pagefind-ignore>
   <div class="zoom-dialog__bar">
     <div>
       <p class="zoom-dialog__caption"></p>
