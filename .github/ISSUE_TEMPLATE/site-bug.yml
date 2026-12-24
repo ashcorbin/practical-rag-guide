@@ -1,0 +1,35 @@
+name: Site bug
+description: Layout, search, navigation, dark mode, print or accessibility problems on the website.
+title: '[Site]: '
+labels: ['bug']
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: The URL where it happens.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happens
+      description: What you did, what you saw, and what you expected instead. A screenshot helps.
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: Firefox 147 on Windows 11, or Safari on iPhone
+    validations:
+      required: true
+  - type: checkboxes
+    id: area
+    attributes:
+      label: Does it involve any of these?
+      options:
+        - label: Dark mode
+        - label: A small screen
+        - label: Printing
+        - label: A screen reader or keyboard navigation
