@@ -1,0 +1,48 @@
+# Dependabot version updates. Options: https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference
+# One weekly pass per ecosystem. Minor and patch bumps arrive grouped in one PR per ecosystem; a major
+# version gets its own PR, because it may need code or content changes (and a check against the new docs).
+version: 2
+updates:
+  # The site: Astro, Starlight and their plugins (package.json at the repo root).
+  - package-ecosystem: 'npm'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+      time: '06:00'
+    commit-message:
+      prefix: 'chore'
+      include: 'scope'
+    groups:
+      site-minor-and-patch:
+        patterns: ['*']
+        update-types: ['minor', 'patch']
+
+  # The Python examples. Every version is pinned in examples/requirements.txt; when one moves, the
+  # guide page that shows that library's API should be checked too.
+  - package-ecosystem: 'pip'
+    directory: '/examples'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+      time: '06:00'
+    commit-message:
+      prefix: 'chore'
+      include: 'scope'
+    groups:
+      examples-minor-and-patch:
+        patterns: ['*']
+        update-types: ['minor', 'patch']
+
+  # Actions used in .github/workflows (checkout, setup-node, the Pages deploy actions).
+  - package-ecosystem: 'github-actions'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+      time: '06:00'
+    commit-message:
+      prefix: 'ci'
+    groups:
+      actions:
+        patterns: ['*']
