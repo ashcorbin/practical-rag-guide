@@ -23,7 +23,6 @@ import re
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
-from typing import Literal
 
 from evaluate_retrieval import BM25, HERE, normalize, read_jsonl
 from hybrid_search import tokenize

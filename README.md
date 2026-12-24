@@ -70,6 +70,9 @@ key from the `OPENAI_API_KEY` environment variable. Never put a key in the code.
 
 The comment at the top of each script lists its commands and options.
 
+CI lints the examples with [Ruff](https://docs.astral.sh/ruff/) using the rules in [`ruff.toml`](ruff.toml). Run
+`ruff check examples` before you push, and `ruff check examples --fix` to apply the automatic fixes.
+
 ## Work on the site
 
 The site is built with [Astro Starlight](https://starlight.astro.build/) and deployed to GitHub Pages on every push to

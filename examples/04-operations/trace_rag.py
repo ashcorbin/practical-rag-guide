@@ -27,8 +27,7 @@ from hybrid_search import BM25  # evaluate_retrieval adds the folder to the path
 from opentelemetry import trace
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import (BatchSpanProcessor, SimpleSpanProcessor, SpanExporter,
-                                            SpanExportResult)
+from opentelemetry.sdk.trace.export import BatchSpanProcessor, SimpleSpanProcessor, SpanExporter, SpanExportResult
 
 PROMPT_VERSION = "2026-12-17"  # change it together with the prompt
 INDEX_VERSION = "shop-docs-v1"

@@ -15,7 +15,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import chromadb
@@ -64,7 +64,7 @@ def chunk_records(doc: Document, doc_id: str) -> list[tuple[str, str, dict]]:
     """Split one document and build (id, text, metadata) for every chunk."""
     chunks = recursive_chunks(doc.text, size=CHUNK_SIZE)
     doc_hash = fingerprint(doc.text)
-    indexed_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    indexed_at = datetime.now(UTC).isoformat(timespec="seconds")
     section = doc.metadata.get("title", "")
     records = []
     for i, chunk in enumerate(chunks):
