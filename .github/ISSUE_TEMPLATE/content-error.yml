@@ -1,0 +1,42 @@
+name: Content error
+description: A wrong fact, outdated API, confusing explanation or broken link on a guide page.
+title: '[Content]: '
+labels: ['documentation']
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting this. A link to the page and a short quote of the text make it quick to find.
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: The URL of the page, ideally with the section's #anchor.
+      placeholder: https://ashcorbin.github.io/practical-rag-guide/guide/02-pipeline/chunking/#why-split-at-all
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of problem is it?
+      options:
+        - Wrong or outdated fact
+        - Code on the page doesn't match the library's current API
+        - Explanation is unclear or skips a step
+        - Broken or wrong link
+        - Diagram is wrong or hard to read
+        - Typo or grammar
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What's wrong
+      description: Quote the text or describe the diagram or code block.
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: What it should say
+      description: The correction, with a link to official docs or a paper if you have one.

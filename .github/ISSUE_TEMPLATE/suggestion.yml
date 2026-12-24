@@ -1,0 +1,30 @@
+name: Suggestion
+description: A topic the guide should cover, or an idea to make a page easier to follow.
+title: '[Suggestion]: '
+labels: ['enhancement']
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: What should change or be added?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it would help
+      description: Who would use it, and what problem it solves for them.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where it fits
+      description: The part or page it belongs to, if you have an idea.
+      placeholder: Part 3, after "Reranking with cross-encoders"
+  - type: textarea
+    id: links
+    attributes:
+      label: Useful links
+      description: Official docs or papers on the topic.

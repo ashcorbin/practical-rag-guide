@@ -1,0 +1,6 @@
+# Issues must use one of the forms in this folder.
+blank_issues_enabled: false
+contact_links:
+  - name: How to contribute
+    url: https://github.com/ashcorbin/practical-rag-guide/blob/main/CONTRIBUTING.md
+    about: Setup, the checks CI runs, and the writing rules for pages, diagrams and examples.
