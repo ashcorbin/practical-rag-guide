@@ -12,7 +12,7 @@ const progress = isGuide ? guideProgress(sidebar as any) : undefined;
 ---
 
 {progress && (
-  <div class="guide-progress">
+  <div class="guide-progress" data-pagefind-ignore>
     <p class="guide-progress__label">
       <strong>{`Part ${progress.part} of ${progress.totalParts}`}</strong> <span aria-hidden="true">·</span>
       {` ${progress.partTitle} `}
@@ -39,6 +39,7 @@ const progress = isGuide ? guideProgress(sidebar as any) : undefined;
 {minutes && (
   <p
     class="reading-time"
+    data-pagefind-ignore
     title={`Estimated from the text at ${WORDS_PER_MINUTE} words per minute. Allow extra time for the code.`}
   >
     <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">

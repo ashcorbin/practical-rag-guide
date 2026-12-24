@@ -73,6 +73,10 @@ Pages live in `src/content/docs/guide/<part>/` as MDX. Each one has:
 3. A runnable example where the roadmap asks for one (see below).
 4. A `<KeyTakeaways>` block at the end.
 
+Search (Pagefind) indexes every page. Add `pagefind: false` to a page's frontmatter to leave it out, or
+`searchWeight: 0.5` (any number from 0 to 10, default 1) to rank its text lower, as the further reading page does
+because it is mostly link titles. Fixed text that repeats on every page should carry `data-pagefind-ignore`.
+
 Internal links include the site base path, for example `/practical-rag-guide/guide/02-pipeline/chunking/`, or are
 relative.
 
