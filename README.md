@@ -91,6 +91,7 @@ src/content/docs/    guide pages (Markdown and MDX), one folder per part, plus r
 src/components/      overrides of Starlight components and small page components
 src/styles/          theme, code blocks, mobile, print and accessibility styles
 src/pages/og/        social preview images, one per page, drawn at build time
+src/pages/llms.txt.ts  the /llms.txt index of the guide for language models and agents
 examples/            the runnable Python scripts and their pinned requirements
 ```
 

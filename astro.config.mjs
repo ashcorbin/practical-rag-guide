@@ -27,6 +27,11 @@ export default defineConfig({
           tag: 'link',
           attrs: { rel: 'apple-touch-icon', href: '/practical-rag-guide/apple-touch-icon.png' },
         },
+        // Points agents at the llms.txt index of the guide (src/pages/llms.txt.ts), as the llms.txt format suggests.
+        {
+          tag: 'link',
+          attrs: { rel: 'describedby', type: 'text/plain', href: '/practical-rag-guide/llms.txt' },
+        },
       ],
       // Adds og:image and twitter:image tags pointing at the per-page images from src/pages/og/[...slug].png.ts.
       routeMiddleware: './src/route-data.ts',
