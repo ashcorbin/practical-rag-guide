@@ -21,3 +21,7 @@ jobs:
       - run: npm run build
       - name: Check example code compiles
         run: if [ -d examples ]; then python3 -m compileall -q examples; fi
+      # Lint rules live in ruff.toml. Run `ruff check examples --fix` locally for the auto-fixable ones.
+      - name: Lint example code (ruff)
+        # pipx comes preinstalled on GitHub's Ubuntu runners; the ruff version is pinned here.
+        run: pipx run --spec ruff==0.16.9 ruff check examples --output-format github
