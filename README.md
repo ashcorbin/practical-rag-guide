@@ -80,6 +80,7 @@ npm ci
 npm run dev       # local server with live reload
 npm run build     # production build into dist/, what CI runs; fails on a broken internal link
 npm run preview   # serve the production build (search and the 404 page only work here)
+npm run format    # format code and config files with Prettier (CI runs format:check)
 ```
 
 ```text

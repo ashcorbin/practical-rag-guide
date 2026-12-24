@@ -10,8 +10,18 @@ const isRtl = dir === 'rtl';
 const here = currentSection(sidebar as any);
 
 const links = [
-  prev && { rel: 'prev', link: prev, text: Astro.locals.t('page.previousLink'), icon: isRtl ? 'right-arrow' : 'left-arrow' },
-  next && { rel: 'next', link: next, text: Astro.locals.t('page.nextLink'), icon: isRtl ? 'left-arrow' : 'right-arrow' },
+  prev && {
+    rel: 'prev',
+    link: prev,
+    text: Astro.locals.t('page.previousLink'),
+    icon: isRtl ? 'right-arrow' : 'left-arrow',
+  },
+  next && {
+    rel: 'next',
+    link: next,
+    text: Astro.locals.t('page.nextLink'),
+    icon: isRtl ? 'left-arrow' : 'right-arrow',
+  },
 ]
   .filter((item) => !!item)
   .map((item) => {
@@ -22,24 +32,22 @@ const links = [
 ---
 
 <div class="pagination-links print:hidden" dir={dir}>
-  {
-    links.map(({ rel, link, text, icon, section }) => (
-      <a href={link.href} rel={rel}>
-        <Icon name={icon as any} size="1.5rem" />
-        <span>
-          {section ? (
-            <span class="link-section">
-              {rel === 'next' ? 'Next' : 'Previous'} {/^Part \d+:/.test(section) ? 'part' : 'section'} · {section}
-            </span>
-          ) : (
-            text
-          )}
-          <br />
-          <span class="link-title">{link.label}</span>
-        </span>
-      </a>
-    ))
-  }
+  {links.map(({ rel, link, text, icon, section }) => (
+    <a href={link.href} rel={rel}>
+      <Icon name={icon as any} size="1.5rem" />
+      <span>
+        {section ? (
+          <span class="link-section">
+            {rel === 'next' ? 'Next' : 'Previous'} {/^Part \d+:/.test(section) ? 'part' : 'section'} · {section}
+          </span>
+        ) : (
+          text
+        )}
+        <br />
+        <span class="link-title">{link.label}</span>
+      </span>
+    </a>
+  ))}
 </div>
 
 <style>

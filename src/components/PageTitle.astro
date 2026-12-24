@@ -11,45 +11,45 @@ const minutes = isGuide && entry.body ? readingMinutes(entry.body) : null;
 const progress = isGuide ? guideProgress(sidebar as any) : undefined;
 ---
 
-{
-  progress && (
-    <div class="guide-progress">
-      <p class="guide-progress__label">
-        <strong>{`Part ${progress.part} of ${progress.totalParts}`}</strong>
-        {' '}<span aria-hidden="true">·</span>{` ${progress.partTitle} `}<span aria-hidden="true">·</span>
-        {` Page ${progress.page} of ${progress.totalPages}`}
-      </p>
-      <div
-        class="guide-progress__bar"
-        aria-hidden="true"
-        style={`grid-template-columns: repeat(${progress.totalParts}, 1fr)`}
-      >
-        {Array.from({ length: progress.totalParts }, (_, i) => {
-          const fill = i + 1 < progress.part ? 1 : i + 1 === progress.part ? progress.page / progress.totalPages : 0;
-          return (
-            <span class="guide-progress__segment">
-              <span style={`width: ${(fill * 100).toFixed(1)}%`} />
-            </span>
-          );
-        })}
-      </div>
-    </div>
-  )
-}
-<Default />
-{
-  minutes && (
-    <p class="reading-time" title={`Estimated from the text at ${WORDS_PER_MINUTE} words per minute. Allow extra time for the code.`}>
-      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-        <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" />
-        <path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-      </svg>
-      <span>
-        <time datetime={`PT${minutes}M`}>{minutes} min</time> read
-      </span>
+{progress && (
+  <div class="guide-progress">
+    <p class="guide-progress__label">
+      <strong>{`Part ${progress.part} of ${progress.totalParts}`}</strong> <span aria-hidden="true">·</span>
+      {` ${progress.partTitle} `}
+      <span aria-hidden="true">·</span>
+      {` Page ${progress.page} of ${progress.totalPages}`}
     </p>
-  )
-}
+    <div
+      class="guide-progress__bar"
+      aria-hidden="true"
+      style={`grid-template-columns: repeat(${progress.totalParts}, 1fr)`}
+    >
+      {Array.from({ length: progress.totalParts }, (_, i) => {
+        const fill = i + 1 < progress.part ? 1 : i + 1 === progress.part ? progress.page / progress.totalPages : 0;
+        return (
+          <span class="guide-progress__segment">
+            <span style={`width: ${(fill * 100).toFixed(1)}%`} />
+          </span>
+        );
+      })}
+    </div>
+  </div>
+)}
+<Default />
+{minutes && (
+  <p
+    class="reading-time"
+    title={`Estimated from the text at ${WORDS_PER_MINUTE} words per minute. Allow extra time for the code.`}
+  >
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" />
+      <path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+    </svg>
+    <span>
+      <time datetime={`PT${minutes}M`}>{minutes} min</time> read
+    </span>
+  </p>
+)}
 
 <style>
   .guide-progress {

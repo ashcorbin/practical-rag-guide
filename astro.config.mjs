@@ -17,8 +17,7 @@ export default defineConfig({
         // Absolute links to this site (https://ashcorbin.github.io/practical-rag-guide/...) are checked the same way.
         starlightLinksValidator({ sameSitePolicy: 'validate' }),
       ],
-      description:
-        'A hands-on guide to building, improving and running Retrieval Augmented Generation systems.',
+      description: 'A hands-on guide to building, improving and running Retrieval Augmented Generation systems.',
       // Logo mark (a page with one chunk pulled out of it) beside the site title, and the same mark as the favicon.
       // public/favicon.svg is Starlight's default favicon path; the PNG covers iOS home-screen bookmarks.
       logo: { src: './src/assets/logo.svg' },
@@ -31,9 +30,7 @@ export default defineConfig({
       ],
       // Adds og:image and twitter:image tags pointing at the per-page images from src/pages/og/[...slug].png.ts.
       routeMiddleware: './src/route-data.ts',
-      social: [
-        { icon: 'github', label: 'GitHub', href: 'https://github.com/ashcorbin/practical-rag-guide' },
-      ],
+      social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/ashcorbin/practical-rag-guide' }],
       editLink: { baseUrl: 'https://github.com/ashcorbin/practical-rag-guide/edit/main/' },
       lastUpdated: true,
       // Site-wide styles. Fonts (Fontsource, self-hosted) and theme.css: accent colour, Inter and JetBrains Mono,

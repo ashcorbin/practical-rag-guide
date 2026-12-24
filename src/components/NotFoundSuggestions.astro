@@ -17,7 +17,18 @@ const bundle = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/pagefind/pagefind
 
 <script>
   // Path segments that say nothing about the topic of the page.
-  const IGNORE = new Set(['practical', 'rag', 'guide', 'index', 'html', 'reference', 'foundations', 'pipeline', 'advanced', 'operations']);
+  const IGNORE = new Set([
+    'practical',
+    'rag',
+    'guide',
+    'index',
+    'html',
+    'reference',
+    'foundations',
+    'pipeline',
+    'advanced',
+    'operations',
+  ]);
 
   function searchWords(pathname: string): string[] {
     const words = decodeURIComponent(pathname)
