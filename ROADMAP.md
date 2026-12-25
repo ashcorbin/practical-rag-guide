@@ -85,8 +85,8 @@ Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples
 - [x] Dependabot for npm, pip and GitHub Actions (#61)
 - [x] CONTRIBUTING.md and issue templates (#66)
 - [x] `llms.txt` for the site (#67)
-- [ ] Markdown versions of each page (`.md` URLs) for agents, linked from `llms.txt` and from each page with `rel="alternate"`
-- [x] Search tuning: page weights and excluded pages
+- [x] Markdown versions of each page (`.md` URLs) for agents, linked from `llms.txt` and from each page with `rel="alternate"`
+- [x] Search tuning: page weights and excluded pages (#68)
 - [ ] Changelog page
 - [ ] Performance pass: image sizes and formats, Lighthouse fixes
 - [ ] Final consistency pass: terminology, code style, cross-links

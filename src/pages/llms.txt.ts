@@ -3,10 +3,12 @@
  * llms.txt format (https://llmstxt.org/). It lives under the site's base path, so it covers every page of the guide.
  *
  * Sections follow the sidebar in astro.config.mjs. Each page is listed with its title and description from its
- * frontmatter, in sidebar order. The last section links the raw source of every example script a page imports.
+ * frontmatter, in sidebar order, and links to the page's plain Markdown copy (src/pages/[...slug]/index.md.ts).
+ * The last section links the raw source of every example script a page imports.
  */
 import type { APIRoute } from 'astro';
 import { getCollection, type CollectionEntry } from 'astro:content';
+import { hasMarkdownCopy, markdownCopyPath } from '../utils/markdown-copy';
 
 const SITE_URL = 'https://ashcorbin.github.io/practical-rag-guide/';
 const RAW_EXAMPLES_URL = 'https://raw.githubusercontent.com/ashcorbin/practical-rag-guide/main/';
@@ -45,9 +47,6 @@ const SECTIONS = [
   },
 ];
 
-/** Pages that are not content: the landing page and the 404 page. */
-const SKIP = new Set(['index', '404']);
-
 /** Example scripts a page shows, from its `import x from '.../examples/<part>/<file>.py?raw'` lines. */
 const EXAMPLE_IMPORT = /examples\/[\w-]+\/[\w-]+\.py(?=\?raw)/g;
 
@@ -55,10 +54,11 @@ type Page = CollectionEntry<'docs'>;
 
 const order = (page: Page) => page.data.sidebar?.order ?? Number.MAX_SAFE_INTEGER;
 const line = (page: Page) =>
-  `- [${page.data.title}](${page.id}/)` + (page.data.description ? `: ${page.data.description}` : '');
+  `- [${page.data.title}](${markdownCopyPath(page.id)})` + (page.data.description ? `: ${page.data.description}` : '');
 
 export const GET: APIRoute = async () => {
-  const pages = (await getCollection('docs')).filter((page) => !SKIP.has(page.id));
+  // Same pages as the Markdown copies: everything but the landing page and the 404 page.
+  const pages = (await getCollection('docs')).filter((page) => hasMarkdownCopy(page.id));
 
   const unplaced = pages.filter((page) => !SECTIONS.some((section) => section.match(page.id)));
   if (unplaced.length > 0) {
@@ -79,6 +79,9 @@ export const GET: APIRoute = async () => {
     'Python script; each script is shown in full on its page and listed under "Example code" below. Library versions',
     'are pinned in examples/requirements.txt. Scripts that call a hosted model read the key from the OPENAI_API_KEY',
     'environment variable, and most have a mode that runs without one.',
+    '',
+    'Each page link below goes to a plain Markdown copy of the page (its web URL plus index.md), with the example',
+    'script it shows included in full. Drop index.md from a link to get the web page.',
   ];
 
   for (const section of SECTIONS) {

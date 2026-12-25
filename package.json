@@ -19,14 +19,21 @@
     "astro": "^7.5.0",
     "astro-mermaid": "^2.2.2",
     "mermaid": "^12.4.1",
+    "remark-directive": "^4.0.0",
+    "remark-gfm": "^4.0.1",
+    "remark-mdx": "^3.1.1",
+    "remark-parse": "^11.0.0",
+    "remark-stringify": "^11.0.0",
     "satori": "^0.67.1",
     "sharp": "^0.35.6",
-    "starlight-links-validator": "^0.27.2"
+    "starlight-links-validator": "^0.27.2",
+    "unified": "^11.0.5"
   },
   "engines": {
     "node": ">=22.12"
   },
   "devDependencies": {
+    "@types/mdast": "^4.0.4",
     "prettier": "^3.10.3",
     "prettier-plugin-astro": "^1.1.2"
   }
