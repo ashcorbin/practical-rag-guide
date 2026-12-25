@@ -1,11 +1,13 @@
 /**
- * Starlight route middleware: adds a social preview image to every page's <head>.
- *
- * Starlight already writes og:title, og:description and `twitter:card: summary_large_image`; this adds the image
- * those cards show. The images come from src/pages/og/[...slug].png.ts. Registered in astro.config.mjs (routeMiddleware).
+ * Starlight route middleware: adds to every page's <head>
+ * - a social preview image. Starlight already writes og:title, og:description and `twitter:card: summary_large_image`;
+ *   this adds the image those cards show. The images come from src/pages/og/[...slug].png.ts.
+ * - a <link rel="alternate" type="text/markdown"> to the page's Markdown copy (src/pages/[...slug]/index.md.ts).
+ * Registered in astro.config.mjs (routeMiddleware).
  */
 import { defineRouteMiddleware } from '@astrojs/starlight/route-data';
 import { OG_HEIGHT, OG_WIDTH } from './utils/og-image-size';
+import { hasMarkdownCopy, markdownCopyPath } from './utils/markdown-copy';
 
 export const onRequest = defineRouteMiddleware((context) => {
   const route = context.locals.starlightRoute;
@@ -23,4 +25,11 @@ export const onRequest = defineRouteMiddleware((context) => {
     { tag: 'meta', attrs: { name: 'twitter:image', content: image } },
     { tag: 'meta', attrs: { name: 'twitter:image:alt', content: alt } },
   );
+
+  if (hasMarkdownCopy(route.entry.id)) {
+    route.head.push({
+      tag: 'link',
+      attrs: { rel: 'alternate', type: 'text/markdown', href: `${base}/${markdownCopyPath(route.entry.id)}` },
+    });
+  }
 });

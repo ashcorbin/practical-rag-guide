@@ -77,6 +77,11 @@ Search (Pagefind) indexes every page. Add `pagefind: false` to a page's frontmat
 `searchWeight: 0.5` (any number from 0 to 10, default 1) to rank its text lower, as the further reading page does
 because it is mostly link titles. Fixed text that repeats on every page should carry `data-pagefind-ignore`.
 
+Every page also gets a plain Markdown copy for agents at its URL plus `index.md`, for example
+`/practical-rag-guide/guide/02-pipeline/chunking/index.md`. `src/utils/page-markdown.ts` converts the components
+listed above. If you use a component or `{expression}` it doesn't know, the build fails with a message that names
+the page; add a case for it there.
+
 Internal links include the site base path, for example `/practical-rag-guide/guide/02-pipeline/chunking/`, or are
 relative.
 
