@@ -17,6 +17,7 @@ change, so the site always matches the newest entry.
 
 ## December 25, 2026
 
+- **Reference:** this changelog. ([#70](https://github.com/ashcorbin/practical-rag-guide/pull/70))
 - **For agents:** every page now has a plain Markdown copy at its URL plus `index.md`, with the example script it
   shows included in full. `llms.txt` links to these copies, and each page points to its own with
   `rel="alternate"`. ([#69](https://github.com/ashcorbin/practical-rag-guide/pull/69))
