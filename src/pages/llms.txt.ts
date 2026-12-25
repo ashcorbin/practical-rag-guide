@@ -42,7 +42,7 @@ const SECTIONS = [
   },
   {
     title: 'Reference',
-    summary: 'Glossary, cheat sheet and further reading.',
+    summary: 'Glossary, cheat sheet, further reading and changelog.',
     match: (id: string) => id.startsWith('reference/'),
   },
 ];

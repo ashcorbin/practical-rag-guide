@@ -24,6 +24,9 @@ A link to the page (or the script path) and what you expected to see make an iss
 4. Commit with a [Conventional Commits](https://www.conventionalcommits.org/) subject: `docs:` for content,
    `fix:` for a bug, `feat:` for a new feature, `chore:` for tooling, `style:` for formatting or CSS.
 5. Open a pull request that says what changed and why.
+6. If readers will notice the change, add a line for it to the
+   [changelog](src/content/docs/reference/changelog.md) under the day it merges (UTC), with a link to the pull
+   request. Dependency updates and other changes readers can't see don't need one.
 
 Larger additions (a new chapter, a new example) are planned in [ROADMAP.md](ROADMAP.md). Please open a suggestion
 issue first, so we can agree where it fits.
