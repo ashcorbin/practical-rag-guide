@@ -46,7 +46,7 @@
   }
 
   /*
-   * astro-mermaid centres diagrams with flexbox, which would cut off the left edge of anything wider
+   * diagrams.css centres diagrams with flexbox, which would cut off the left edge of anything wider
    * than the box. A block layout with auto margins centres small diagrams and lets wide ones scroll.
    */
   .sl-markdown-content .zoomable > pre.mermaid[data-processed] {

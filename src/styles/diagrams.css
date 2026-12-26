@@ -1,0 +1,62 @@
+/*
+ * Mermaid diagrams (`<pre class="mermaid">`), drawn in the browser by `src/utils/mermaid-diagrams.ts`.
+ *
+ * These rules ship in the site's stylesheet, so a diagram's box has its final spacing from the first
+ * paint. Until it is drawn, the box is a fixed-height placeholder with the source text hidden, so the
+ * page doesn't jump by the length of the Mermaid source when the picture replaces it.
+ * Small-screen, print and dark-mode tweaks live in mobile.css, print.css and accessibility.css.
+ */
+
+pre.mermaid {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 2rem 0;
+  padding: 1rem;
+  border: none;
+  border-radius: 0.5rem;
+  background-color: transparent;
+  overflow: auto;
+}
+
+pre.mermaid svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Placeholder while the diagram is waiting to be drawn: about the height of a typical diagram. */
+pre.mermaid:not([data-processed]) {
+  height: 16rem;
+  overflow: hidden;
+  color: transparent;
+  background: linear-gradient(
+    90deg,
+    var(--sl-color-gray-6) 25%,
+    var(--sl-color-gray-5) 50%,
+    var(--sl-color-gray-6) 75%
+  );
+  background-size: 200% 100%;
+  animation: diagram-placeholder 1.5s linear infinite;
+}
+
+@keyframes diagram-placeholder {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  pre.mermaid:not([data-processed]) {
+    animation: none;
+  }
+}
+
+.diagram-error {
+  margin: 0;
+  color: var(--sl-color-red-high);
+  white-space: normal;
+}
