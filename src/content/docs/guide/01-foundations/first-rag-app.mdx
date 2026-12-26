@@ -89,7 +89,7 @@ few short passages don't need a large model. To try another one, set `OPENAI_MOD
 The numbered comments in the code match these steps.
 
 1. **Documents.** `HANDBOOK` is a list of `(id, title, text)` tuples. Each passage is already short, so there's no
-   chunking step yet. Real documents need loading and splitting, which are the first two chapters of Part 2.
+   chunking step yet. Real documents need [loading](/practical-rag-guide/guide/02-pipeline/loading-documents/) and [splitting](/practical-rag-guide/guide/02-pipeline/chunking/), which are the first two chapters of Part 2.
 
 2. **Index.** `build_index` creates an in-memory collection and adds the passages. Chroma embeds each one as it's
    added. Setting `"space": "cosine"` makes the collection rank by [cosine distance](/practical-rag-guide/reference/glossary/#cosine-similarity) (1 minus cosine similarity), the

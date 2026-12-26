@@ -58,8 +58,8 @@ These are arithmetic results based on [OpenAI's price list](https://developers.o
 - **One of the rows is more expensive than doing nothing.** More about that [below](#prompt-caching-at-the-provider).
 
 [Embeddings](/practical-rag-guide/reference/glossary/#embedding) hardly matter. A question of 30 tokens costs a fraction of a thousandth of a cent, and even a collection of 20
-million tokens costs 40 cents to embed at $0.02 per million. What adds up is every *extra model call*: rewriting,
-routing, checking, and above all [agents](/practical-rag-guide/guide/03-advanced/agentic-retrieval/#is-it-worth-it).
+million tokens costs 40 cents to embed at $0.02 per million. What adds up is every *extra model call*: [rewriting](/practical-rag-guide/guide/03-advanced/query-rewriting/),
+[routing](/practical-rag-guide/guide/03-advanced/query-routing/), checking, and above all [agents](/practical-rag-guide/guide/03-advanced/agentic-retrieval/#is-it-worth-it).
 
 ## Where the time goes
 

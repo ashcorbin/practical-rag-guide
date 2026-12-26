@@ -138,7 +138,7 @@ Use the conversation only to understand what the user means.
 For each turn, store the user's original message and the assistant's answer. Leave out the retrieved sources:
 they're usually the largest part of the request, and the next turn retrieves its own. Also remove [citation](/practical-rag-guide/reference/glossary/#citation) markers
 from stored answers. `[1]` pointed at that turn's first source; next turn, `[1]` is a different chunk, and old
-markers in the history confuse the model and your citation checks.
+markers in the history confuse the model and your [citation checks](/practical-rag-guide/guide/02-pipeline/citations/).
 
 ### How much to send
 
