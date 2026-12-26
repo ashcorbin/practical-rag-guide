@@ -15,6 +15,12 @@ details. Dates are in UTC.
 The guide isn't released in numbered versions. The live site is rebuilt from the `main` branch after every merged
 change, so the site always matches the newest entry.
 
+## December 26, 2026
+
+- **Faster pages:** diagrams are drawn as you scroll near them instead of all at once while the page loads, and
+  pages no longer jump when a diagram appears. Social preview images are less than half their old size.
+  ([#71](https://github.com/ashcorbin/practical-rag-guide/pull/71))
+
 ## December 25, 2026
 
 - **Reference:** this changelog. ([#70](https://github.com/ashcorbin/practical-rag-guide/pull/70))

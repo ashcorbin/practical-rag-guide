@@ -1,15 +1,16 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
-import mermaid from 'astro-mermaid';
+import mermaidMarkdown from './src/integrations/mermaid-markdown.mjs';
 import starlightLinksValidator from 'starlight-links-validator';
 
 export default defineConfig({
   site: 'https://ashcorbin.github.io',
   base: '/practical-rag-guide',
   integrations: [
-    // Mermaid must come before Starlight so ```mermaid blocks render as diagrams.
-    mermaid({ theme: 'default', autoTheme: true }),
+    // Turns ```mermaid blocks into <pre class="mermaid"> at build time; must come before Starlight.
+    // The browser side (drawing diagrams near the screen, then the rest when idle) is src/utils/mermaid-diagrams.ts.
+    mermaidMarkdown(),
     starlight({
       title: 'Practical RAG Guide',
       plugins: [
@@ -45,9 +46,11 @@ export default defineConfig({
       // tuned dark mode. mobile.css: wide tables and diagrams scroll inside their own box on small screens.
       // print.css: a chapter prints as a clean article (all tabs shown, link URLs, light colours).
       // accessibility.css: contrast fixes for diagrams in dark mode. code.css: teal line highlights in code blocks.
+      // diagrams.css (first, so the files after it can refine it): Mermaid diagram boxes and their placeholder.
       customCss: [
         '@fontsource-variable/inter',
         '@fontsource-variable/jetbrains-mono',
+        './src/styles/diagrams.css',
         './src/styles/theme.css',
         './src/styles/mobile.css',
         './src/styles/print.css',
