@@ -53,7 +53,7 @@ most useful part of it for RAG, because they show the one thing you always need:
 | Whole request | Version of the prompt, index and code. Conversation ID. Refused or not | Did this start with yesterday's release? |
 | Query rewriting | Raw question and rewritten one | Was the search even looking for the right thing? |
 | Search | Index, filters, `k`, IDs and scores of the chunks | Was the right chunk found, and at which rank? |
-| Reranking | IDs and scores afterwards | Did the reranker push it out? |
+| [Reranking](/practical-rag-guide/guide/03-advanced/reranking/) | IDs and scores afterwards | Did the reranker push it out? |
 | Model call | Model, input and output tokens, finish reason, duration | Why was it slow, expensive or cut off? |
 | Checks | Invalid citations, numbers that aren't in the sources | Which answers should a person look at? |
 

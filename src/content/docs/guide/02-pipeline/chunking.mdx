@@ -43,7 +43,7 @@ make sense on their own**.
 Two numbers control most chunkers:
 
 - **Chunk size** is the maximum length of a chunk. Production systems usually count it in [tokens](/practical-rag-guide/reference/glossary/#token), because that's
-  what embedding models and LLMs count. This chapter uses characters to keep the code simple.
+  what [embedding models](/practical-rag-guide/guide/02-pipeline/choosing-an-embedding-model/) and LLMs count. This chapter uses characters to keep the code simple.
 - **Overlap** repeats a little text from the end of one chunk at the start of the next, so a sentence cut at the
   boundary still appears whole somewhere. It costs extra storage and can return near-duplicate chunks.
 

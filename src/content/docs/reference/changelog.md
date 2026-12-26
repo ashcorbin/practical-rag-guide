@@ -20,6 +20,10 @@ change, so the site always matches the newest entry.
 - **Faster pages:** diagrams are drawn as you scroll near them instead of all at once while the page loads, and
   pages no longer jump when a diagram appears. Social preview images are less than half their old size.
   ([#71](https://github.com/ashcorbin/practical-rag-guide/pull/71))
+- **Cross-links:** chapters now link to the chapter that covers a topic when they mention it, for example
+  [Vector databases](/practical-rag-guide/guide/01-foundations/vector-databases/) to hybrid search and metadata
+  filtering, and the "goes next" cards on the Part 2 and Part 3 summaries to each chapter of the next part.
+  ([#72](https://github.com/ashcorbin/practical-rag-guide/pull/72))
 
 ## December 25, 2026
 

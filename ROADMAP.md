@@ -88,5 +88,5 @@ Content pages go in `src/content/docs/guide/<part>/`, runnable code in `examples
 - [x] Markdown versions of each page (`.md` URLs) for agents, linked from `llms.txt` and from each page with `rel="alternate"` (#69)
 - [x] Search tuning: page weights and excluded pages (#68)
 - [x] Changelog page (#70)
-- [x] Performance pass: image sizes and formats, Lighthouse fixes
-- [ ] Final consistency pass: terminology, code style, cross-links
+- [x] Performance pass: image sizes and formats, Lighthouse fixes (#71)
+- [x] Final consistency pass: terminology, code style, cross-links
